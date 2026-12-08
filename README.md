@@ -39,7 +39,7 @@ Set these in **Vercel → Project → Settings → Environment Variables** (Prod
 
 `nowakivisuals.com.au` must be verified in Resend: its DNS records live at GoDaddy. After changing an environment variable, redeploy for it to take effect.
 
-Spam protection: a hidden field that only bots fill in, and submissions made within 3 seconds of the page loading are dropped silently.
+Spam protection: a hidden field that only bots fill in (`hp_nv`), and a check for submissions sent within 3 seconds of the page loading. These are **not dropped**: they're still emailed with **[Possible spam]** at the start of the subject, so a real client who trips a check (e.g. via browser autofill) is never lost.
 
 The function only runs on Vercel. `python3 -m http.server` (below) serves the pages, but the form will show its error message locally.
 

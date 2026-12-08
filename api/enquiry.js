@@ -55,10 +55,13 @@ module.exports = async function handler(req, res) {
     return res.status(400).json({ error: 'Invalid request.' });
   }
 
-  // Bot traps: hidden field that people never see, or a form submitted impossibly fast.
-  // Pretend it worked so bots don't learn to adapt.
-  if (str(b.company, 200) || (typeof b.elapsed === 'number' && b.elapsed < MIN_FILL_MS)) {
-    return res.status(200).json({ ok: true });
+  // Bot signals: a hidden field people never see was filled in, or the form was sent impossibly fast.
+  // These enquiries are still emailed (subject flagged "[Possible spam]") so a real client who
+  // trips a signal, e.g. via browser autofill, is never silently lost.
+  const flags = [];
+  if (str(b.hp_nv, 200)) flags.push('hidden spam-trap field was filled in');
+  if (typeof b.elapsed === 'number' && b.elapsed < MIN_FILL_MS) {
+    flags.push(`sent ${Math.max(0, Math.round(b.elapsed / 100) / 10)}s after the page loaded`);
   }
 
   const name = oneLine(str(b.name, 120));
@@ -88,7 +91,8 @@ module.exports = async function handler(req, res) {
     ...(services.length ? [['Services', services.join(', ')]] : []),
     ['Event date', date || 'Not given'],
   ];
-  const meta = `Came from: ${sourcePage}${sourcePackage ? ` · package link: ${sourcePackage}` : ''}`;
+  const meta = `Came from: ${sourcePage}${sourcePackage ? ` · package link: ${sourcePackage}` : ''}`
+    + (flags.length ? ` · Possible spam: ${flags.join('; ')}` : '');
 
   const text = [
     'New enquiry from the nowaki visuals website.',
@@ -128,7 +132,7 @@ ${rows.map(([k, v]) => `<tr><td style="padding:10px 16px 10px 0;border-top:1px s
         from: FROM,
         to: [TO],
         reply_to: email,
-        subject: `New enquiry — ${name}${date ? ` · ${date}` : ''}`,
+        subject: `${flags.length ? '[Possible spam] ' : ''}New enquiry — ${name}${date ? ` · ${date}` : ''}`,
         text,
         html,
       }),
