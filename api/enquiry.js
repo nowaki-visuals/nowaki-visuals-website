@@ -10,6 +10,8 @@
 // TEMPORARY (2026-12-08): enquiries go to website@ while testing. Switch back to 'nowaki.visuals@gmail.com' when confirmed.
 const TO = process.env.ENQUIRY_TO || 'website@nowakivisuals.com.au';
 const FROM = process.env.ENQUIRY_FROM || 'nowaki visuals website <enquiries@nowakivisuals.com.au>';
+// Logo images in the email are loaded from the live site.
+const SITE_URL = 'https://nowakivisuals.com.au';
 
 const PACKAGES = {
   'event-story': 'Event Story ($1,490)',
@@ -103,6 +105,11 @@ module.exports = async function handler(req, res) {
 
   const html = `<!doctype html><html><body style="margin:0;padding:24px;background:#F7F7F5;font-family:Helvetica,Arial,sans-serif;color:#141414">
 <div style="max-width:560px;margin:0 auto;background:#fff;padding:32px;border:1px solid #DCDCD9">
+<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 28px;border-collapse:collapse"><tr>
+<td style="padding:0 10px 0 0;vertical-align:middle"><a href="${SITE_URL}" style="text-decoration:none"><img src="${SITE_URL}/assets/logo-mark.png" width="33" height="36" alt="" style="display:block;border:0;height:36px;width:33px"></a></td>
+<td style="vertical-align:middle"><a href="${SITE_URL}" style="text-decoration:none;color:#141414"><img src="${SITE_URL}/assets/logo-wordmark.png" width="104" height="20" alt="nowaki visuals" style="display:block;border:0;height:20px;width:104px;font-size:16px;font-weight:600;color:#141414"></a></td>
+</tr></table>
+<div style="height:1px;background:#DCDCD9;margin:0 0 24px;line-height:1px;font-size:1px">&nbsp;</div>
 <p style="margin:0 0 4px;font-size:13px;color:#7A7A78;text-transform:uppercase;letter-spacing:.08em">New enquiry</p>
 <h1 style="margin:0 0 24px;font-size:24px;line-height:1.25">${esc(name)}</h1>
 <table style="width:100%;border-collapse:collapse;font-size:15px;line-height:1.5">
