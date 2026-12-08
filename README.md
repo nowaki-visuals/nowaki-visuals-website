@@ -23,6 +23,25 @@ Plain HTML, CSS and JavaScript — no build step, no framework. Any static host 
 - `assets/site.js` — builds the **nav, call-to-action band and footer** on every page, plus scroll reveal, sliders and the lightbox. Edit nav links, phone, email, socials and ABN here.
 - `assets/packages.js` — the **package cards** (names, prices, inclusions). Edit prices here; they appear on Home and Services.
 - `assets/logo-*.png` — logo files.
+- `api/enquiry.js` — Vercel serverless function behind the Contact form (see below).
+
+## Contact form (Resend)
+
+The form on `contact.html` posts to `/api/enquiry`, a Vercel serverless function that emails the enquiry through [Resend](https://resend.com). The email goes to `nowaki.visuals@gmail.com`, is sent from `enquiries@nowakivisuals.com.au`, and has the client's address as reply-to, so pressing Reply answers the client.
+
+Set these in **Vercel → Project → Settings → Environment Variables** (Production and Preview):
+
+| Variable | Required | Value |
+|----------|----------|-------|
+| `RESEND_API_KEY` | yes | Resend API key with sending access. Never commit it. |
+| `ENQUIRY_TO` | no | Inbox for enquiries (default `nowaki.visuals@gmail.com`) |
+| `ENQUIRY_FROM` | no | Sender; its domain must be verified in Resend (default `nowaki visuals website <enquiries@nowakivisuals.com.au>`) |
+
+`nowakivisuals.com.au` must be verified in Resend: its DNS records live at GoDaddy. After changing an environment variable, redeploy for it to take effect.
+
+Spam protection: a hidden field that only bots fill in, and submissions made within 3 seconds of the page loading are dropped silently.
+
+The function only runs on Vercel. `python3 -m http.server` (below) serves the pages, but the form will show its error message locally.
 
 ## Preview locally
 
@@ -45,9 +64,6 @@ Every grey box is a `<div class="ph">` placeholder. To use a real photo, put the
 ```
 
 Remove `data-label` once a real image is in. Export photos at about 2400px on the long edge, JPEG ~80% quality, to keep the site fast.
-
-### Contact form — `TODO(form)` in `contact.html`
-Submitting only shows the "Thanks" card; **no enquiry is sent**. Before launch, connect a form service (e.g. Web3Forms or Formspree, which email each enquiry to nowaki.visuals@gmail.com) or a backend.
 
 ### Private albums — `TODO(gallery)` in `album.html` and `album-detail.html`
 The album password (`nowaki`) is a **demo only** — it's checked in the browser and anyone can bypass it. Don't put real client photos behind it. The plan is to link each album to a private-gallery service, which handles passwords and downloads.

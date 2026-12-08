@@ -1,0 +1,138 @@
+// Vercel serverless function: POST /api/enquiry
+// Emails a Contact-page enquiry to nowaki visuals through Resend (https://resend.com).
+//
+// Environment variables (set in Vercel → Project → Settings → Environment Variables):
+//   RESEND_API_KEY  required  Resend API key (sending access). Never commit it.
+//   ENQUIRY_TO      optional  Inbox that receives enquiries.  Default: nowaki.visuals@gmail.com
+//   ENQUIRY_FROM    optional  Sender; its domain must be verified in Resend.
+//                             Default: nowaki visuals website <enquiries@nowakivisuals.com.au>
+
+const TO = process.env.ENQUIRY_TO || 'nowaki.visuals@gmail.com';
+const FROM = process.env.ENQUIRY_FROM || 'nowaki visuals website <enquiries@nowakivisuals.com.au>';
+
+const PACKAGES = {
+  'event-story': 'Event Story ($1,490)',
+  'event-essentials': 'Event Essentials ($590)',
+  custom: 'Custom / not sure',
+};
+const SERVICES = {
+  photography: 'Photography',
+  videography: 'Videography',
+  'second-shooter': 'Second shooter',
+  rush: 'Rush delivery',
+  vertical: 'Vertical 9:16 video',
+};
+const EMAIL_RE = /^[^\s@<>()",;]+@[^\s@<>()",;]+\.[^\s@<>()",;]+$/;
+const MIN_FILL_MS = 3000; // real people take longer than this to fill the form
+
+const str = (v, max) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
+const oneLine = (s) => s.replace(/[\r\n\t]+/g, ' ');
+const tag = (v) => str(v, 60).replace(/[^\w.-]/g, '');
+const esc = (s) =>
+  s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+function formatDate(iso) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(iso)) return '';
+  const d = new Date(iso + 'T00:00:00Z');
+  if (Number.isNaN(d.getTime()) || d.toISOString().slice(0, 10) !== iso) return ''; // rejects e.g. 31 Feb
+  return d.toLocaleDateString('en-AU', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+}
+
+module.exports = async function handler(req, res) {
+  if (req.method !== 'POST') {
+    res.setHeader('Allow', 'POST');
+    return res.status(405).json({ error: 'Method not allowed.' });
+  }
+
+  let b = req.body;
+  if (typeof b === 'string') {
+    try { b = JSON.parse(b); } catch { b = null; }
+  }
+  if (!b || typeof b !== 'object' || Array.isArray(b)) {
+    return res.status(400).json({ error: 'Invalid request.' });
+  }
+
+  // Bot traps: hidden field that people never see, or a form submitted impossibly fast.
+  // Pretend it worked so bots don't learn to adapt.
+  if (str(b.company, 200) || (typeof b.elapsed === 'number' && b.elapsed < MIN_FILL_MS)) {
+    return res.status(200).json({ ok: true });
+  }
+
+  const name = oneLine(str(b.name, 120));
+  const email = str(b.email, 200);
+  const message = str(b.message, 5000);
+  const date = formatDate(str(b.date, 10));
+  const pkgId = PACKAGES[b.package] ? b.package : 'custom';
+  const services = pkgId === 'custom' && Array.isArray(b.services)
+    ? [...new Set(b.services)].filter((s) => SERVICES[s]).map((s) => SERVICES[s])
+    : [];
+  const sourcePackage = tag(b.source_package);
+  const sourcePage = tag(b.source_page) || 'direct';
+
+  if (!name) return res.status(400).json({ error: 'Please enter your name.' });
+  if (!EMAIL_RE.test(email)) return res.status(400).json({ error: 'Please enter a valid email address.' });
+
+  const key = process.env.RESEND_API_KEY;
+  if (!key) {
+    console.error('enquiry: RESEND_API_KEY is not set');
+    return res.status(500).json({ error: 'The enquiry form is not set up yet.' });
+  }
+
+  const rows = [
+    ['Name', name],
+    ['Email', email],
+    ['Package', PACKAGES[pkgId]],
+    ...(services.length ? [['Services', services.join(', ')]] : []),
+    ['Event date', date || 'Not given'],
+  ];
+  const meta = `Came from: ${sourcePage}${sourcePackage ? ` · package link: ${sourcePackage}` : ''}`;
+
+  const text = [
+    'New enquiry from the nowaki visuals website.',
+    '',
+    ...rows.map(([k, v]) => `${k}: ${v}`),
+    '',
+    'Message:',
+    message || '(no message)',
+    '',
+    '—',
+    meta,
+    'Reply to this email to answer the client directly.',
+  ].join('\n');
+
+  const html = `<!doctype html><html><body style="margin:0;padding:24px;background:#F7F7F5;font-family:Helvetica,Arial,sans-serif;color:#141414">
+<div style="max-width:560px;margin:0 auto;background:#fff;padding:32px;border:1px solid #DCDCD9">
+<p style="margin:0 0 4px;font-size:13px;color:#7A7A78;text-transform:uppercase;letter-spacing:.08em">New enquiry</p>
+<h1 style="margin:0 0 24px;font-size:24px;line-height:1.25">${esc(name)}</h1>
+<table style="width:100%;border-collapse:collapse;font-size:15px;line-height:1.5">
+${rows.map(([k, v]) => `<tr><td style="padding:10px 16px 10px 0;border-top:1px solid #DCDCD9;color:#5C5C5C;white-space:nowrap;vertical-align:top">${esc(k)}</td><td style="padding:10px 0;border-top:1px solid #DCDCD9">${esc(v)}</td></tr>`).join('\n')}
+</table>
+<p style="margin:24px 0 8px;font-size:13px;color:#5C5C5C">Message</p>
+<div style="font-size:15px;line-height:1.6;white-space:pre-wrap">${message ? esc(message) : '<span style="color:#7A7A78">(no message)</span>'}</div>
+<p style="margin:32px 0 0;padding-top:16px;border-top:1px solid #DCDCD9;font-size:12px;color:#7A7A78">${esc(meta)}<br>Reply to this email to answer the client directly.</p>
+</div></body></html>`;
+
+  try {
+    const r = await fetch('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        from: FROM,
+        to: [TO],
+        reply_to: email,
+        subject: `New enquiry — ${name}${date ? ` · ${date}` : ''}`,
+        text,
+        html,
+      }),
+    });
+    if (!r.ok) {
+      console.error('enquiry: Resend error', r.status, (await r.text()).slice(0, 500));
+      return res.status(502).json({ error: 'Sorry — your enquiry could not be sent.' });
+    }
+  } catch (err) {
+    console.error('enquiry: network error', err);
+    return res.status(502).json({ error: 'Sorry — your enquiry could not be sent.' });
+  }
+
+  return res.status(200).json({ ok: true });
+};

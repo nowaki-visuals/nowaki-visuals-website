@@ -39,6 +39,11 @@
   .checks input:checked + label{box-shadow:inset 0 0 0 1px var(--fg);color:var(--fg);background:#E3E3E0}
   .src-pill[hidden]{display:none}
   .src-pill{display:inline-flex;align-items:center;gap:8px;height:32px;padding:0 14px;border-radius:999px;background:var(--bg);color:var(--muted);font-size:13px;font-weight:600}
+  .form-err{grid-column:1/-1;color:#B5412F;font-size:14px;font-weight:600;line-height:1.5}
+  .form-err:empty{display:none}
+  .form-err a{text-decoration:underline}
+  .hp{position:absolute!important;left:-9999px;width:1px;height:1px;overflow:hidden}
+  form.card button[disabled]{opacity:.6;cursor:progress}
   .sent{display:none;text-align:center;padding:clamp(48px,6vw,120px) 32px}
   .sent .circle-btn{margin:0 auto 32px;cursor:default}
   .done form.card{display:none}.done .sent{display:block}
@@ -94,12 +99,14 @@
         <div class="field"><label for="e">Email</label><input class="input" id="e" name="email" type="email" required placeholder="you@email.com"></div>
         <div class="field full"><label for="d">Event date</label><input class="input" id="d" name="date" type="date"></div>
         <div class="field full"><label for="m">Tell us about it</label><textarea class="input" id="m" name="message" placeholder="Event type, venue, hours…"></textarea></div>
+        <div class="hp" aria-hidden="true"><label for="company">Company</label><input id="company" name="company" tabindex="-1" autocomplete="off"></div>
         <input type="hidden" name="source_package" id="srcPkg">
         <input type="hidden" name="source_page" id="srcPage">
         <div class="full" style="display:flex;justify-content:space-between;align-items:center;gap:20px;flex-wrap:wrap">
           <span></span>
-          <button class="btn light" type="submit">Send Enquiry <i class='bx bx-right-arrow-alt' style="font-size:20px"></i></button>
+          <button class="btn light" type="submit" id="sendBtn">Send Enquiry <i class='bx bx-right-arrow-alt' style="font-size:20px"></i></button>
         </div>
+        <p class="form-err" id="formErr" role="alert"></p>
       </form>
       <div class="sent card">
         <div class="circle-btn"><i class='bx bx-check'></i></div>
@@ -131,13 +138,36 @@
   const syncSvc = ()=>{ svcField.style.display = document.getElementById('p4').checked ? '' : 'none'; };
   document.querySelectorAll('input[name=package]').forEach(r=>r.addEventListener('change',syncSvc)); syncSvc();
 
-  // TODO(form): enquiries are NOT sent anywhere yet — submit only shows the thank-you card.
-  // Connect a form service (e.g. Web3Forms / Formspree) or a backend here before launch.
-  document.getElementById('form').addEventListener('submit',e=>{
+  // Enquiries are emailed to nowaki visuals by /api/enquiry (Vercel function → Resend).
+  const loadedAt = Date.now();
+  const form = document.getElementById('form'), sendBtn = document.getElementById('sendBtn'), formErr = document.getElementById('formErr');
+  const sendLabel = sendBtn.innerHTML;
+  const FALLBACK = ' Please email <a href="mailto:nowaki.visuals&#64;gmail.com">nowaki.visuals&#64;gmail.com</a> or call <a href="tel:+61490011509">0490 011 509</a>.';
+  form.addEventListener('submit', async e=>{
     e.preventDefault();
-    const fd = Object.fromEntries(new FormData(e.target));
-    window.dataLayer.push({event:'enquiry_submit', package:fd.package, source_package:fd.source_package||'none', source_page:fd.source_page});
-    document.getElementById('formWrap').classList.add('done');
+    const fd = new FormData(form);
+    const data = {
+      package: fd.get('package'),
+      services: fd.getAll('svc'),
+      name: fd.get('name'), email: fd.get('email'), date: fd.get('date'), message: fd.get('message'),
+      source_package: fd.get('source_package'), source_page: fd.get('source_page'),
+      company: fd.get('company'), elapsed: Date.now() - loadedAt,
+    };
+    formErr.textContent = '';
+    sendBtn.disabled = true; sendBtn.textContent = 'Sending…';
+    try{
+      const r = await fetch('/api/enquiry', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(data)});
+      const out = await r.json().catch(()=>({}));
+      if(!r.ok) throw new Error(out.error || 'Sorry — your enquiry could not be sent.');
+      window.dataLayer.push({event:'enquiry_submit', package:data.package, source_package:data.source_package||'none', source_page:data.source_page});
+      document.getElementById('formWrap').classList.add('done');
+    }catch(err){
+      const msg = err instanceof TypeError ? 'Sorry — we couldn’t reach the server.' : err.message;
+      formErr.innerHTML = '';
+      formErr.append(msg);
+      formErr.insertAdjacentHTML('beforeend', FALLBACK);
+      sendBtn.disabled = false; sendBtn.innerHTML = sendLabel;
+    }
   });
 </script>
 </body>
