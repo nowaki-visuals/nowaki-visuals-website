@@ -2,79 +2,271 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Nowaki Visuals — Photography</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,380;6..72,500&family=Inter:wght@400;500&display=swap" rel="stylesheet">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>nowaki visuals — Identity in Focus</title>
+<meta name="description" content="Event photography and videography in Naarm (Melbourne) by nowaki visuals. Fixed-price packages, 15 preview photos by the next business day.">
+<meta name="theme-color" content="#F7F7F5">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="nowaki visuals">
+<meta property="og:title" content="nowaki visuals — Identity in Focus">
+<meta property="og:description" content="Event photography and videography in Naarm (Melbourne) by nowaki visuals. Fixed-price packages, 15 preview photos by the next business day.">
+<meta property="og:image" content="assets/logo-full.png">
+<link rel="apple-touch-icon" href="assets/logo-full.png">
+<link rel="icon" type="image/png" href="assets/logo-mark.png">
+<link rel="stylesheet" href="https://unpkg.com/boxicons@2.1.4/css/boxicons.min.css">
+<link rel="stylesheet" href="assets/site.css">
 <style>
-:root{
-  --paper:#FAF9F6;
-  --ink:#1b1a17;
-  --muted:#6b6860;
-  --line:#e6e3db;
-  --brass:#9a7b4f;
-  --serif:"Newsreader",Georgia,"Times New Roman",serif;
-  --sans:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;
-}
-@media (prefers-color-scheme: dark){
-  :root:not([data-theme="light"]){
-    --paper:#171614; --ink:#edebe6; --muted:#a6a29a; --line:#2e2c28; --brass:#c6a971;
+  /* hero */
+  .hero{position:relative;height:max(760px,100vh);overflow:hidden;display:grid;place-items:center}
+  .hero-grid{position:absolute;inset:0;display:flex;justify-content:center;gap:30px;padding-top:120px}
+  .hero-col{display:flex;flex-direction:column;gap:50px;flex:0 0 clamp(180px,16.7vw,320px)}
+  .hero-col:nth-child(odd){margin-top:60px}
+  .hero-col .ph{aspect-ratio:320/405;animation:drift 18s ease-in-out infinite alternate}
+  .hero-col:nth-child(even) .ph{animation-direction:alternate-reverse}
+  @keyframes drift{from{transform:translateY(-14px)}to{transform:translateY(14px)}}
+  .hero::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(247,247,245,.25) 0%,rgba(247,247,245,.45) 35%,rgba(247,247,245,.88) 70%,#F7F7F5 92%)}
+  .hero-copy{position:relative;z-index:2;text-align:center;margin-top:40px}
+  .hero-copy .h1{margin-bottom:30px}
+  .hero-copy .lede{margin:0 auto 60px;color:var(--fg);opacity:.75}
+
+  /* about */
+  .about-head{margin-bottom:160px}
+  .about-body{position:relative;padding-bottom:170px}
+  .about-band{position:absolute;left:0;right:0;top:290px;bottom:0;background:var(--surface)}
+  .about-grid{position:relative;width:var(--wrap);margin-inline:auto;display:grid;grid-template-columns:1fr 3fr;gap:30px}
+  .about-side{display:flex;flex-direction:column;gap:72px}
+  .down{width:116px;height:116px;border-radius:50%;box-shadow:inset 0 0 0 1.5px var(--fg);display:grid;place-items:center;font-size:48px;transition:transform .3s var(--ease),background .3s}
+  .down:hover{background:var(--fg);color:var(--surface);transform:translateY(4px)}
+  .about-img{aspect-ratio:1272/729}
+  .about-stats{display:flex;gap:60px;margin-top:-10px}
+  .about-stats div{font-size:14px;color:var(--muted);line-height:1.4}
+  .about-stats b{display:block;font-size:var(--h2);color:var(--fg);font-weight:600;line-height:1.1;margin-bottom:6px}
+  @media (max-width:900px){
+    .about-head{margin-bottom:64px}
+    .about-grid{grid-template-columns:1fr;gap:40px}
+    .about-side{flex-direction:row;align-items:center;justify-content:space-between;gap:24px}
+    .down{width:72px;height:72px;font-size:32px}
+    .about-band{top:160px}
+    .about-body{padding-bottom:96px}
+    .about-stats{flex-wrap:wrap;gap:28px 32px;margin-top:40px!important}
+    .about-stats div{flex:1 1 140px}
   }
-}
-:root[data-theme="dark"]{
-  --paper:#171614; --ink:#edebe6; --muted:#a6a29a; --line:#2e2c28; --brass:#c6a971;
-}
-*{box-sizing:border-box}
-html,body{height:100%}
-body{
-  margin:0; background:var(--paper); color:var(--ink);
-  font-family:var(--sans); font-size:17px; line-height:1.65;
-  -webkit-font-smoothing:antialiased; text-rendering:optimizeLegibility;
-  display:flex; flex-direction:column; min-height:100%;
-  padding-top:env(safe-area-inset-top,0px);
-}
-.wrap{
-  flex:1; display:flex; flex-direction:column; justify-content:center;
-  max-width:640px; width:100%; margin:0 auto; padding:48px 28px;
-}
-.reveal{opacity:0; transform:translateY(10px); animation:rise .9s cubic-bezier(.2,.7,.2,1) .12s forwards}
-@keyframes rise{to{opacity:1; transform:none}}
-@media (prefers-reduced-motion: reduce){.reveal{opacity:1; transform:none; animation:none}}
-.name{
-  font-family:var(--serif); font-weight:500;
-  font-size:clamp(2.6rem,8vw,4.3rem); line-height:1.02; letter-spacing:-0.015em; margin:0;
-}
-.rule{width:44px; height:1px; background:var(--brass); border:0; margin:30px 0}
-.lede{
-  font-family:var(--serif); font-weight:380;
-  font-size:clamp(1.2rem,3.6vw,1.6rem); line-height:1.38; margin:0 0 22px; max-width:32ch;
-}
-.body{color:var(--muted); margin:0; max-width:46ch}
-footer{
-  max-width:640px; width:100%; margin:0 auto;
-  padding:22px 28px calc(22px + env(safe-area-inset-bottom,0px));
-  border-top:1px solid var(--line);
-  display:flex; flex-wrap:wrap; gap:6px 28px; justify-content:space-between;
-  font-size:.92rem; color:var(--muted);
-}
-footer a{color:var(--ink); text-decoration:none; border-bottom:1px solid var(--brass); padding-bottom:1px}
-footer a:hover{color:var(--brass)}
-a:focus-visible,.name:focus-visible{outline:2px solid var(--brass); outline-offset:3px; border-radius:2px}
+
+  /* services */
+  .svc{position:relative}
+  .svc .track{display:grid;grid-auto-flow:column;grid-auto-columns:calc((var(--wrap) - 60px)/3);gap:30px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;padding-inline:calc((100vw - var(--wrap))/2);scroll-padding-inline:calc((100vw - var(--wrap))/2)}
+  .svc .track::-webkit-scrollbar{display:none}
+  .svc .card{scroll-snap-align:start;min-height:401px;display:flex;flex-direction:column;transition:background .3s}
+  .svc .card:hover{background:#E3E3E0}
+  .svc .card .h3{margin:30px 0 30px}
+  .svc .card .more{margin-top:auto;display:flex;align-items:center;gap:8px;font-weight:600;font-size:14px;color:var(--muted);transition:color .2s,gap .2s}
+  .svc .card:hover .more{color:var(--fg);gap:14px}
+  .svc .arrows{position:absolute;inset:50% 0 auto 0;transform:translateY(-50%);pointer-events:none;display:flex;justify-content:space-between;padding-inline:calc((100vw - var(--wrap))/2 - 56px)}
+  .svc .arrows button{pointer-events:auto}
+  .svc-cta{margin-top:50px}
+  @media (max-width:1100px){.svc .track{grid-auto-columns:calc((var(--wrap) - 30px)/2)}}
+  @media (max-width:720px){.svc .track{grid-auto-columns:85%}.svc .arrows{display:none}}
+
+  /* featured album */
+  .feature{position:relative;height:900px;max-height:90vh;min-height:560px}
+  .feature .ph{position:absolute;inset:0}
+  .feature-bar{position:absolute;left:0;right:0;bottom:80px;width:var(--wrap);margin-inline:auto;display:flex;justify-content:space-between;align-items:end;gap:24px;flex-wrap:wrap}
+  .feature-title{position:absolute;left:0;right:0;top:120px;width:var(--wrap);margin-inline:auto}
+  .feature-title span{font-size:14px;font-weight:600;color:rgba(0,0,0,.55);letter-spacing:.08em;text-transform:uppercase}
+  .feature-title h3{font-size:var(--h1);margin-top:12px}
+
+  /* testimonials */
+  .testi{position:relative}
+  .testi-card{width:81.6%;margin-top:160px;background:var(--surface);padding:100px 50px;min-height:610px;position:relative;z-index:1;display:flex;flex-direction:column}
+  .testi-inner{max-width:851px;display:flex;flex-direction:column;flex:1}
+  .testi-quote{font-size:32px;font-weight:600;line-height:60px;min-height:240px;transition:opacity .35s}
+  .testi-foot{border-top:1px solid #CFCFCC;padding-top:50px;display:flex;justify-content:space-between;align-items:center;gap:24px}
+  .testi-foot .h3{line-height:1.2}
+  .testi-foot .role{color:var(--dim);font-size:var(--h4);font-weight:600;margin-top:10px;line-height:1.2}
+  .testi-nav{display:flex;gap:40px}
+  .testi-img{position:absolute;right:0;top:59px;width:36.2%;aspect-ratio:578/677;border-radius:55px;z-index:2}
+  .testi-head{position:relative;z-index:3}
+  .testi-wrap{position:relative}
+  @media (max-width:1100px){.testi-img{position:relative;top:0;width:100%;aspect-ratio:16/9;border-radius:32px;margin-top:48px}.testi-card{width:100%;margin-top:0;padding:48px 32px}.testi-quote{font-size:24px;line-height:1.6;min-height:0;margin-bottom:40px}}
+
+  /* latest work checkerboard */
+  .work{border:1px solid var(--line)}
+  .work-row{display:grid;grid-template-columns:1fr 1fr;min-height:733px}
+  .work-row .copy{display:flex;flex-direction:column;justify-content:center;padding:80px;border:1px solid var(--line)}
+  .work-row .copy .h2{max-width:509px;margin-bottom:30px}
+  .work-row .copy p{margin-bottom:40px}
+  .work-row.flip .copy{order:2}
+  .work-row .zoom .ph{height:100%}
+  @media (max-width:900px){.work-row{grid-template-columns:1fr;min-height:0}.work-row.flip .copy{order:0}.work-row .zoom{aspect-ratio:4/3}.work-row .copy{padding:48px 32px}}
 </style>
 </head>
-<body>
-<main class="wrap">
-  <div class="reveal">
-    <h1 class="name">Nowaki&nbsp;Visuals</h1>
-    <hr class="rule">
-    <p class="lede">Wedding, portrait and event photography in Melbourne by Seigo Suzuki.</p>
-    <p class="body">The full site is on its way — with client galleries to view and download your photos, and online booking for sessions. Until then, write to enquire or reserve a date.</p>
+<body data-page="home">
+
+<!-- 01 HERO -->
+<section class="hero" data-screen-label="01 Hero">
+  <div class="hero-grid" aria-hidden="true">
+    <div class="hero-col"><div class="ph"></div><div class="ph mid"></div></div>
+    <div class="hero-col"><div class="ph mid"></div><div class="ph"></div></div>
+    <div class="hero-col"><div class="ph"></div><div class="ph mid"></div></div>
+    <div class="hero-col"><div class="ph mid"></div><div class="ph"></div></div>
+    <div class="hero-col"><div class="ph"></div><div class="ph mid"></div></div>
   </div>
-</main>
-<footer class="reveal">
-  <span><a href="mailto:nowaki.visuals@gmail.com">nowaki.visuals@gmail.com</a></span>
-  <span>Launching December 2026</span>
-</footer>
+  <div class="hero-copy wrap">
+    <div class="counter rv"><b>01</b><b>06</b></div>
+    <h1 class="h1 rv d1">Identity in Focus.</h1>
+    <p class="lede rv d2">Photography and videography for events, based in Naarm.</p>
+    <div class="btn-row rv d3" style="justify-content:center">
+      <a class="btn" href="contact.html?src=home-hero">Contact Us</a>
+      <a class="btn light" href="#packages">View Packages</a>
+    </div>
+  </div>
+</section>
+
+<!-- 02 ABOUT -->
+<section class="section" id="about" data-screen-label="02 About" style="padding-bottom:0">
+  <div class="wrap about-head rv">
+    <h2 class="h1" style="margin-bottom:30px">About Us</h2>
+    <p class="lede">nowaki visuals is an emerging photography business based in Naarm.</p>
+  </div>
+  <div class="about-body">
+    <div class="about-band"></div>
+    <div class="about-grid">
+      <div class="about-side rv">
+        <div class="counter" style="margin:0"><b>02</b><b>06</b></div>
+        <a class="down" href="#services" aria-label="Scroll to services"><i class='bx bx-chevron-down'></i></a>
+      </div>
+      <div class="rv d1">
+        <div class="ph about-img" data-label="studio / team portrait"></div>
+        <div class="about-stats" style="margin-top:60px">
+          <div><b>15</b>preview photos · next business day</div>
+          <div><b>4</b>business days · full photo gallery</div>
+          <div><b>90</b>days · private gallery access</div>
+        </div>
+        <a class="btn light" href="about.html" style="margin-top:50px">More About Us</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 03 SERVICES -->
+<section class="section" id="services" data-screen-label="03 Services">
+  <div class="wrap center sec-head rv">
+    <div class="counter"><b>03</b><b>06</b></div>
+    <h2 class="h1">Our Services</h2>
+    <p class="lede">Professional photography and videography, delivered privately.</p>
+  </div>
+  <div class="svc" data-slider>
+    <div class="track">
+      <a class="card" href="services.html#packages"><div class="num">01</div><h3 class="h3">Photography</h3><p class="muted">Edited event photographs. Full gallery in 4 business days.</p><span class="more">View packages <i class='bx bx-right-arrow-alt'></i></span></a>
+      <a class="card" href="services.html#packages"><div class="num">02</div><h3 class="h3">Videography</h3><p class="muted">Short-form highlight video. First cut in 6 business days.</p><span class="more">View packages <i class='bx bx-right-arrow-alt'></i></span></a>
+      <a class="card" href="services.html#pkg-event-story"><div class="num">03</div><h3 class="h3">Photo + Video</h3><p class="muted">Photos and a short highlight video in one package — our most popular choice.</p><span class="more">See Event Story <i class='bx bx-right-arrow-alt'></i></span></a>
+      <a class="card" href="contact.html?package=custom" data-package="custom"><div class="num">04</div><h3 class="h3">Custom Quote</h3><p class="muted">Second shooter, rush delivery, high-resolution formats and more — tailored to your event.</p><span class="more">Enquire <i class='bx bx-right-arrow-alt'></i></span></a>
+    </div>
+    <div class="arrows">
+      <button class="circle-btn" data-prev aria-label="Previous"><i class='bx bx-chevron-left'></i></button>
+      <button class="circle-btn" data-next aria-label="Next"><i class='bx bx-chevron-right'></i></button>
+    </div>
+  </div>
+  <div class="btn-row svc-cta" style="justify-content:center">
+    <a class="btn" href="contact.html?src=home-services">Enquire now!</a>
+    <a class="btn light" href="services.html">Browse All Services</a>
+  </div>
+</section>
+
+<!-- 04 PACKAGES -->
+<section class="section" id="packages" data-screen-label="04 Packages" style="padding-top:0">
+  <div class="wrap">
+    <div class="center sec-head rv">
+      <div class="counter"><b>04</b><b>06</b></div>
+      <h2 class="h1">Packages</h2>
+      <p class="lede">Fixed-price packages for corporate events. Weddings and other occasions — request a custom quote.</p>
+    </div>
+    <div data-packages></div>
+    <p class="fine center">Prices in AUD. Travel outside Melbourne CBD & Carlton and any applicable surcharges are confirmed in your written quote before booking.</p>
+  </div>
+</section>
+
+<!-- FEATURED ALBUM -->
+<section class="feature" data-screen-label="Featured Album">
+  <div class="ph" data-label="featured album cover — full bleed"></div>
+  <div class="feature-title rv">
+    <span>Featured album</span>
+    <h3>Seigo’s Friend’s Wedding</h3>
+  </div>
+  <div class="feature-bar rv">
+    <div class="chips">
+      <span class="chip"><i class='bx bxs-camera'></i>Nikon D850</span>
+      <span class="chip"><i class='bx bxs-calendar-event'></i>Feb 02, 2023</span>
+      <span class="chip"><i class='bx bxs-map'></i>Wedding</span>
+    </div>
+    <a class="btn" href="album-detail.html">Browse Album</a>
+  </div>
+</section>
+
+<!-- 04 TESTIMONIALS -->
+<section class="section" data-screen-label="05 Testimonials">
+  <div class="wrap testi-wrap">
+    <div class="testi-head rv" style="max-width:571px">
+      <div class="counter"><b>05</b><b>06</b></div>
+      <h2 class="h1" style="margin-bottom:30px">Testimonials</h2>
+      <p class="lede">Let’s see what our clients have to say about us.</p>
+    </div>
+    <div class="ph testi-img rv d1" data-label="client photo"></div>
+    <div class="testi">
+      <div class="testi-card rv">
+        <div class="testi-inner">
+          <p class="testi-quote" id="tq" style="color:var(--dim)">“Client testimonial to be supplied.”</p>
+          <div class="testi-foot">
+            <div><div class="h3" id="tn">Client name</div><div class="role" id="tr">Event type</div></div>
+            <div class="testi-nav">
+              <button class="circle-btn" id="tPrev" aria-label="Previous"><i class='bx bx-chevron-left'></i></button>
+              <button class="circle-btn" id="tNext" aria-label="Next"><i class='bx bx-chevron-right'></i></button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 05 LATEST WORK -->
+<section class="section" data-screen-label="06 Latest Work" style="padding-top:60px">
+  <div class="wrap center sec-head rv">
+    <div class="counter"><b>06</b><b>06</b></div>
+    <h2 class="h1">Latest Work</h2>
+    <p class="lede">Access your photos here! Password will be provided once done.</p>
+  </div>
+  <div class="wrap work">
+    <a class="work-row" href="album-detail.html">
+      <div class="copy rv"><h3 class="h2">DES CRUISE</h3><p class="muted">Event · Private album</p><span class="btn" style="align-self:start">Browse Album</span></div>
+      <div class="zoom"><div class="ph" data-label="des cruise"></div></div>
+    </a>
+    <a class="work-row flip" href="album-detail.html">
+      <div class="copy rv"><h3 class="h2">Seigo’s Friend’s Wedding</h3><p class="muted">Wedding · Private album</p><span class="btn" style="align-self:start">Browse Album</span></div>
+      <div class="zoom"><div class="ph" data-label="wedding"></div></div>
+    </a>
+    <a class="work-row" href="album-detail.html">
+      <div class="copy rv"><h3 class="h2">EDGE VOLLEYBALL First Tournament</h3><p class="muted">Sport · Private album</p><span class="btn" style="align-self:start">Browse Album</span></div>
+      <div class="zoom"><div class="ph" data-label="volleyball"></div></div>
+    </a>
+  </div>
+  <div class="btn-row" style="justify-content:center;margin-top:60px">
+    <a class="btn light" href="album.html">View All Albums</a>
+  </div>
+</section>
+
+<script src="assets/packages.js"></script>
+<script src="assets/site.js"></script>
+<script>
+  const T = [
+    {q:'“Client testimonial to be supplied.”', n:'Client name', r:'Event type'},
+    {q:'“Client testimonial to be supplied.”', n:'Client name', r:'Event type'},
+  ];
+  let ti = 0;
+  const tq=document.getElementById('tq'), tn=document.getElementById('tn'), tr=document.getElementById('tr');
+  function showT(d){ ti=(ti+d+T.length)%T.length; tq.style.opacity=0; setTimeout(()=>{tq.textContent=T[ti].q;tn.textContent=T[ti].n;tr.textContent=T[ti].r;tq.style.opacity=1},250); }
+  document.getElementById('tPrev').onclick=()=>showT(-1);
+  document.getElementById('tNext').onclick=()=>showT(1);
+</script>
 </body>
 </html>

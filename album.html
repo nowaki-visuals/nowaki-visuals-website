@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Album — nowaki visuals</title>
+<meta name="description" content="Private client albums from nowaki visuals. Password provided once your gallery is ready.">
+<meta name="theme-color" content="#F7F7F5">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="nowaki visuals">
+<meta property="og:title" content="Album — nowaki visuals">
+<meta property="og:description" content="Private client albums from nowaki visuals. Password provided once your gallery is ready.">
+<meta property="og:image" content="assets/logo-full.png">
+<link rel="apple-touch-icon" href="assets/logo-full.png">
+<link rel="icon" type="image/png" href="assets/logo-mark.png">
+<link rel="stylesheet" href="https://unpkg.com/boxicons@2.1.4/css/boxicons.min.css">
+<link rel="stylesheet" href="assets/site.css">
+<style>
+  .toolbar{display:flex;justify-content:space-between;align-items:center;gap:24px;flex-wrap:wrap;margin-bottom:50px;padding-bottom:30px;border-bottom:1px solid var(--line)}
+  .filters{display:flex;gap:10px;flex-wrap:wrap}
+  .filters button{height:46px;padding:0 26px;border-radius:999px;border:0;background:var(--surface);color:var(--muted);font-weight:600;font-size:14px;cursor:pointer;transition:.2s}
+  .filters button:hover{color:var(--fg)}
+  .filters button.on{background:var(--fg);color:var(--surface)}
+  .search{position:relative}
+  .search i{position:absolute;left:22px;top:50%;transform:translateY(-50%);color:var(--dim);font-size:20px}
+  .search input{height:46px;width:280px;padding:0 22px 0 52px;border-radius:999px;background:var(--surface);border:1px solid transparent;outline:none}
+  .search input:focus{border-color:#C9C9C6}
+  .albums{display:grid;grid-template-columns:repeat(3,1fr);gap:50px 30px}
+  .alb{display:block}
+  .alb .zoom{position:relative;aspect-ratio:4/5;margin-bottom:24px}
+  .alb .zoom .ph{position:absolute;inset:0}
+  .alb .lock{position:absolute;top:20px;right:20px;width:44px;height:44px;border-radius:50%;background:rgba(255,255,255,.85);display:grid;place-items:center;font-size:20px;z-index:2}
+  .alb .count{position:absolute;left:20px;bottom:20px;z-index:2}
+  .alb .h3{margin-bottom:10px;transition:opacity .2s}
+  .alb:hover .h3{opacity:.75}
+  .alb .meta{display:flex;gap:18px;color:var(--dim);font-size:14px;font-weight:600;line-height:1.2}
+  .alb .meta span{display:flex;align-items:center;gap:6px}
+  .alb.wide{grid-column:span 2}
+  .alb.wide .zoom{aspect-ratio:auto;height:calc(100% - 100px);min-height:400px}
+  .alb[hidden]{display:none}
+  .empty{display:none;padding:80px 0;text-align:center;color:var(--muted)}
+  @media (max-width:1100px){.albums{grid-template-columns:repeat(2,1fr)}}
+  @media (max-width:700px){.albums{grid-template-columns:1fr}.alb.wide{grid-column:auto}.alb.wide .zoom{aspect-ratio:4/5;height:auto;min-height:0}.search input{width:100%}.search{width:100%}}
+
+  .access{display:grid;grid-template-columns:1fr 1fr;gap:30px;align-items:center;background:var(--surface);padding:clamp(40px,5vw,100px)}
+  .access form{display:flex;gap:12px}
+  .access .input{background:var(--bg);border-radius:999px;height:59px}
+  @media (max-width:900px){.access{grid-template-columns:1fr}.access form{flex-direction:column}}
+</style>
+</head>
+<body data-page="album">
+
+<section class="page-hero wrap" data-screen-label="01 Album Hero">
+  <div class="counter rv"><b>01</b><b>01</b></div>
+  <h1 class="h1 rv d1">Album</h1>
+  <p class="lede rv d2">Password will be provided once done.</p>
+</section>
+
+<!-- TODO(gallery): each album links to the demo album-detail page. Point these at the real gallery service later. -->
+<section class="wrap" data-screen-label="02 Album Grid" style="padding-bottom:var(--sec)">
+  <div class="albums" id="albums">
+    <a class="alb rv wide" data-cat="wedding" href="album-detail.html">
+      <div class="zoom"><div class="ph " data-label="cover"></div><span class="lock"><i class='bx bxs-lock-alt'></i></span></div>
+      <h3 class="h3">Seigo’s Friend’s Wedding</h3>
+          </a>
+    <a class="alb rv" data-cat="event" href="album-detail.html">
+      <div class="zoom"><div class="ph mid" data-label="cover"></div><span class="lock"><i class='bx bxs-lock-alt'></i></span></div>
+      <h3 class="h3">DES CRUISE</h3>
+          </a>
+    <a class="alb rv" data-cat="sport" href="album-detail.html">
+      <div class="zoom"><div class="ph " data-label="cover"></div><span class="lock"><i class='bx bxs-lock-alt'></i></span></div>
+      <h3 class="h3">EDGE VOLLEYBALL First Tournament</h3>
+          </a>
+  </div>
+  <p class="empty" id="empty">No albums match that search.</p>
+</section>
+
+<script src="assets/site.js"></script>
+</body>
+</html>

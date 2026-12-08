@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Enquire — nowaki visuals</title>
+<meta name="description" content="Tell us about your event and nowaki visuals will prepare a personal quote.">
+<meta name="theme-color" content="#F7F7F5">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="nowaki visuals">
+<meta property="og:title" content="Enquire — nowaki visuals">
+<meta property="og:description" content="Tell us about your event and nowaki visuals will prepare a personal quote.">
+<meta property="og:image" content="assets/logo-full.png">
+<link rel="apple-touch-icon" href="assets/logo-full.png">
+<link rel="icon" type="image/png" href="assets/logo-mark.png">
+<link rel="stylesheet" href="https://unpkg.com/boxicons@2.1.4/css/boxicons.min.css">
+<link rel="stylesheet" href="assets/site.css">
+<style>
+  .c-grid{display:grid;grid-template-columns:1fr 1.5fr;gap:clamp(30px,5vw,100px);align-items:start}
+  .info a,.info div.row{display:flex;justify-content:space-between;align-items:center;gap:20px;padding:28px 0;border-top:1px solid var(--line);transition:padding .25s var(--ease)}
+  .info a:hover{padding-left:12px}
+  .info .lbl{color:var(--dim);font-size:14px;font-weight:600;margin-bottom:6px}
+  .info .val{font-size:var(--h4);font-weight:600;line-height:1.35}
+  .info i{font-size:28px;color:var(--num)}
+  .reply{margin-top:40px;color:var(--muted);font-size:15px;line-height:1.7}
+  form.card{display:grid;grid-template-columns:1fr 1fr;gap:28px 24px;padding:clamp(32px,4vw,64px)}
+  form.card .full{grid-column:1/-1}
+  form.card .input{background:var(--bg)}
+  .seg{display:flex;flex-wrap:wrap;gap:10px}
+  .seg input{position:absolute;opacity:0;pointer-events:none}
+  .seg label{height:46px;padding:0 22px;border-radius:999px;background:var(--bg);display:inline-flex;align-items:center;gap:8px;font-weight:600;font-size:14px;color:var(--muted);cursor:pointer;transition:.2s}
+  .seg input:checked + label{background:var(--fg);color:var(--surface)}
+  .seg input:focus-visible + label{outline:2px solid var(--fg);outline-offset:2px}
+  .seg label .pop{font-size:11px;padding:3px 8px;border-radius:999px;background:var(--surface);color:var(--fg)}
+  .seg input:checked + label .pop{background:var(--surface);color:var(--fg)}
+  .checks{display:flex;flex-wrap:wrap;gap:10px}
+  .checks input{position:absolute;opacity:0;pointer-events:none}
+  .checks label{height:42px;padding:0 18px;border-radius:999px;box-shadow:inset 0 0 0 1px #C9C9C6;display:inline-flex;align-items:center;gap:8px;font-weight:600;font-size:13px;color:var(--muted);cursor:pointer;transition:.2s}
+  .checks input:checked + label{box-shadow:inset 0 0 0 1px var(--fg);color:var(--fg);background:#E3E3E0}
+  .src-pill[hidden]{display:none}
+  .src-pill{display:inline-flex;align-items:center;gap:8px;height:32px;padding:0 14px;border-radius:999px;background:var(--bg);color:var(--muted);font-size:13px;font-weight:600}
+  .sent{display:none;text-align:center;padding:clamp(48px,6vw,120px) 32px}
+  .sent .circle-btn{margin:0 auto 32px;cursor:default}
+  .done form.card{display:none}.done .sent{display:block}
+  .map{margin-top:var(--sec);aspect-ratio:1596/560;position:relative}
+  .map .pin{position:absolute;left:50%;top:50%;transform:translate(-50%,-100%);display:flex;flex-direction:column;align-items:center;gap:12px}
+  .map .pin i.bxs-map{font-size:48px}
+  @media (max-width:980px){.c-grid{grid-template-columns:1fr}form.card{grid-template-columns:1fr}.map{aspect-ratio:4/3}}
+</style>
+</head>
+<body data-page="contact" data-no-cta>
+
+<section class="page-hero wrap" data-screen-label="01 Enquire Hero">
+  <div class="counter rv"><b>01</b><b>01</b></div>
+  <h1 class="h1 rv d1">Tell us about your event.</h1>
+</section>
+
+<section class="wrap" data-screen-label="02 Form" style="padding-bottom:var(--sec)">
+  <div class="c-grid">
+    <div class="rv">
+      <div class="info">
+        <a href="mailto:nowaki.visuals&#64;gmail.com"><div><div class="lbl">Email</div><div class="val">nowaki.visuals&#64;gmail.com</div></div><i class='bx bx-envelope'></i></a>
+        <a href="tel:+61490011509"><div><div class="lbl">Phone</div><div class="val">0490 011 509</div></div><i class='bx bx-phone'></i></a>
+        <a href="https://www.instagram.com/nowaki_visuals" target="_blank" rel="noopener"><div><div class="lbl">Instagram</div><div class="val">@nowaki_visuals</div></div><i class='bx bxl-instagram-alt'></i></a>
+        <a href="https://www.linkedin.com/company/nowaki-visuals/" target="_blank" rel="noopener" style="border-bottom:1px solid var(--line)"><div><div class="lbl">LinkedIn</div><div class="val">nowaki visuals</div></div><i class='bx bxl-linkedin'></i></a>
+        
+      </div>
+    </div>
+
+    <div class="rv d1" id="formWrap">
+      <form class="card" id="form">
+        <div class="field full">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
+            <label style="font-size:14px;font-weight:600;color:var(--muted)">Package</label>
+            <span class="src-pill" id="srcPill" hidden><i class='bx bx-link-alt'></i><span></span></span>
+          </div>
+          <div class="seg">
+            <input type="radio" name="package" id="p1" value="event-story"><label for="p1">Event Story · $1,490 <span class="pop">Most popular</span></label>
+            <input type="radio" name="package" id="p2" value="event-essentials"><label for="p2">Event Essentials · $590</label>
+            <input type="radio" name="package" id="p4" value="custom" checked><label for="p4">Custom / not sure</label>
+          </div>
+        </div>
+        <div class="field full" id="svcField">
+          <label>Services needed</label>
+          <div class="checks">
+            <input type="checkbox" id="c1" name="svc" value="photography" checked><label for="c1">Photography</label>
+            <input type="checkbox" id="c2" name="svc" value="videography"><label for="c2">Videography</label>
+            <input type="checkbox" id="c3" name="svc" value="second-shooter"><label for="c3">Second shooter</label>
+            <input type="checkbox" id="c4" name="svc" value="rush"><label for="c4">Rush delivery</label>
+            <input type="checkbox" id="c5" name="svc" value="vertical"><label for="c5">Vertical 9:16 video</label>
+          </div>
+        </div>
+        <div class="field"><label for="n">Name</label><input class="input" id="n" name="name" required placeholder="Your name"></div>
+        <div class="field"><label for="e">Email</label><input class="input" id="e" name="email" type="email" required placeholder="you@email.com"></div>
+        <div class="field full"><label for="d">Event date</label><input class="input" id="d" name="date" type="date"></div>
+        <div class="field full"><label for="m">Tell us about it</label><textarea class="input" id="m" name="message" placeholder="Event type, venue, hours…"></textarea></div>
+        <input type="hidden" name="source_package" id="srcPkg">
+        <input type="hidden" name="source_page" id="srcPage">
+        <div class="full" style="display:flex;justify-content:space-between;align-items:center;gap:20px;flex-wrap:wrap">
+          <span></span>
+          <button class="btn light" type="submit">Send Enquiry <i class='bx bx-right-arrow-alt' style="font-size:20px"></i></button>
+        </div>
+      </form>
+      <div class="sent card">
+        <div class="circle-btn"><i class='bx bx-check'></i></div>
+        <h2 class="h2" style="margin-bottom:16px">Thanks — we got it.</h2>
+        <p class="muted" style="margin-bottom:40px">We’ll be in touch with your personal quote.</p>
+        <a class="btn" href="album.html">Browse Albums</a>
+      </div>
+    </div>
+  </div>
+
+  </section>
+
+<script src="assets/site.js"></script>
+<script>
+  // Package source tracking: ?package=event-story|event-essentials|custom, ?src=...
+  const qs = new URLSearchParams(location.search);
+  const pkg = qs.get('package'), src = qs.get('src');
+  const names = {'event-story':'Event Story', 'event-essentials':'Event Essentials', custom:'Custom quote'};
+  const ref = document.referrer ? new URL(document.referrer).pathname.split('/').pop() : '';
+  document.getElementById('srcPkg').value = pkg || '';
+  document.getElementById('srcPage').value = src || ref || 'direct';
+  if(pkg){
+    const map = {'event-story':'p1', 'event-essentials':'p2'};
+    const r = document.getElementById(map[pkg] || 'p4'); if(r) r.checked = true;
+    const pill = document.getElementById('srcPill');
+    pill.hidden = false; pill.querySelector('span').textContent = 'From: ' + (names[pkg]||pkg) + ' package';
+  }
+  const svcField = document.getElementById('svcField');
+  const syncSvc = ()=>{ svcField.style.display = document.getElementById('p4').checked ? '' : 'none'; };
+  document.querySelectorAll('input[name=package]').forEach(r=>r.addEventListener('change',syncSvc)); syncSvc();
+
+  // TODO(form): enquiries are NOT sent anywhere yet — submit only shows the thank-you card.
+  // Connect a form service (e.g. Web3Forms / Formspree) or a backend here before launch.
+  document.getElementById('form').addEventListener('submit',e=>{
+    e.preventDefault();
+    const fd = Object.fromEntries(new FormData(e.target));
+    window.dataLayer.push({event:'enquiry_submit', package:fd.package, source_package:fd.source_package||'none', source_page:fd.source_page});
+    document.getElementById('formWrap').classList.add('done');
+  });
+</script>
+</body>
+</html>

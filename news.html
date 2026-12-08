@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>News — nowaki visuals</title>
+<meta name="description" content="Notices from nowaki visuals — closures, pricing and booking updates.">
+<meta name="theme-color" content="#F7F7F5">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="nowaki visuals">
+<meta property="og:title" content="News — nowaki visuals">
+<meta property="og:description" content="Notices from nowaki visuals — closures, pricing and booking updates.">
+<meta property="og:image" content="assets/logo-full.png">
+<link rel="apple-touch-icon" href="assets/logo-full.png">
+<link rel="icon" type="image/png" href="assets/logo-mark.png">
+<link rel="stylesheet" href="https://unpkg.com/boxicons@2.1.4/css/boxicons.min.css">
+<link rel="stylesheet" href="assets/site.css">
+<style>
+  .filters{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:40px}
+  .filters button{height:42px;padding:0 22px;border-radius:999px;border:0;background:var(--surface);color:var(--muted);font-weight:600;font-size:14px;cursor:pointer;transition:.2s}
+  .filters button:hover{color:var(--fg)}
+  .filters button.on{background:#fff;color:var(--fg);box-shadow:inset 0 0 0 1px var(--fg)}
+  .news{list-style:none;border-top:1px solid var(--fg)}
+  .item{display:grid;grid-template-columns:170px 150px 1fr 24px;gap:24px;align-items:center;padding:24px 0;border-bottom:1px solid var(--line);cursor:pointer}
+  .item time{font-weight:600;font-variant-numeric:tabular-nums;letter-spacing:.01em}
+  .item time small{display:block;color:var(--dim);font-size:13px;font-weight:600;margin-top:2px}
+  .tag{justify-self:start;display:inline-flex;align-items:center;height:28px;padding:0 12px;border-radius:999px;font-size:12px;font-weight:600;background:var(--surface);color:var(--fg)}
+  .tag.closure{background:#fff;box-shadow:inset 0 0 0 1px var(--fg)}
+  .item h3{font-size:var(--h4);font-weight:600;line-height:1.35}
+  .item i{font-size:22px;color:var(--dim);transition:transform .3s var(--ease)}
+  .item.open i{transform:rotate(45deg)}
+  .item .body{grid-column:3/4;display:none;color:var(--muted);padding-top:4px}
+  .item.open .body{display:block}
+  .item[hidden]{display:none}
+  .new{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--fg);margin-left:10px;transform:translateY(-3px)}
+  @media (max-width:800px){.item{grid-template-columns:1fr auto;gap:10px 16px}.item time{grid-column:1}.item .tag{grid-column:1}.item h3{grid-column:1/-1}.item i{grid-column:2;grid-row:1}.item .body{grid-column:1/-1}}
+</style>
+</head>
+<body data-page="news">
+
+<section class="page-hero wrap" data-screen-label="01 News Hero">
+  <div class="counter rv"><b>01</b><b>01</b></div>
+  <h1 class="h1 rv d1">News</h1>
+</section>
+
+<section class="wrap" data-screen-label="02 Notices" style="padding-bottom:var(--sec)">
+  <div class="filters rv" id="filters">
+    <button class="on" data-f="all">All</button>
+    <button data-f="closure">Closure</button>
+    <button data-f="pricing">Pricing</button>
+    <button data-f="update">Update</button>
+  </div>
+
+  <!-- Edit notices here: newest first. data-cat = closure | pricing | update -->
+  <ul class="news rv" id="news">
+    <li class="item" data-cat="closure">
+      <time datetime="2026-11-20">2026.11.20<small>Fri</small></time>
+      <span class="tag closure">Closure</span>
+      <h3>Holiday closure: 24 Dec – 5 Jan<span class="new" title="New"></span></h3>
+      <i class='bx bx-plus'></i>
+      <div class="body">Enquiries received during this period will be answered from 6 January.</div>
+    </li>
+    <li class="item" data-cat="pricing">
+      <time datetime="2026-11-01">2026.11.01<small>Sun</small></time>
+      <span class="tag">Pricing</span>
+      <h3>New packages: Event Essentials & Event Story</h3>
+      <i class='bx bx-plus'></i>
+      <div class="body">Two fixed-price packages for corporate events, with 15 preview photos by the next business day. Existing quotes remain valid for 3 months from issue.</div>
+    </li>
+    <li class="item" data-cat="update">
+      <time datetime="2026-10-15">2026.10.15<small>Thu</small></time>
+      <span class="tag">Update</span>
+      <h3>Now booking 2027 events</h3>
+      <i class='bx bx-plus'></i>
+      <div class="body">Enquiries for 2027 dates are now open.</div>
+    </li>
+  </ul>
+  <p class="fine" style="margin-top:24px">Sample notices — replace with your own.</p>
+</section>
+
+<script src="assets/site.js"></script>
+<script>
+  document.querySelectorAll('.item').forEach(it=>it.addEventListener('click',()=>it.classList.toggle('open')));
+  const bs=[...document.querySelectorAll('#filters button')];
+  bs.forEach(b=>b.onclick=()=>{bs.forEach(x=>x.classList.remove('on'));b.classList.add('on');document.querySelectorAll('.item').forEach(it=>it.hidden=!(b.dataset.f==='all'||it.dataset.cat===b.dataset.f));});
+</script>
+</body>
+</html>
