@@ -27,14 +27,14 @@ Plain HTML, CSS and JavaScript — no build step, no framework. Any static host 
 
 ## Contact form (Resend)
 
-The form on `contact.html` posts to `/api/enquiry`, a Vercel serverless function that emails the enquiry through [Resend](https://resend.com). The email goes to `nowaki.visuals@gmail.com`, is sent from `enquiries@nowakivisuals.com.au`, and has the client's address as reply-to, so pressing Reply answers the client.
+The form on `contact.html` posts to `/api/enquiry`, a Vercel serverless function that emails the enquiry through [Resend](https://resend.com). The email goes to `website@nowakivisuals.com.au` (**temporary while testing**; switch the default in `api/enquiry.js` back to `nowaki.visuals@gmail.com`), is sent from `enquiries@nowakivisuals.com.au`, and has the client's address as reply-to, so pressing Reply answers the client.
 
 Set these in **Vercel → Project → Settings → Environment Variables** (Production and Preview):
 
 | Variable | Required | Value |
 |----------|----------|-------|
 | `RESEND_API_KEY` | yes | Resend API key with sending access. Never commit it. |
-| `ENQUIRY_TO` | no | Inbox for enquiries (default `nowaki.visuals@gmail.com`) |
+| `ENQUIRY_TO` | no | Inbox for enquiries (default currently `website@nowakivisuals.com.au`, temporary) |
 | `ENQUIRY_FROM` | no | Sender; its domain must be verified in Resend (default `nowaki visuals website <enquiries@nowakivisuals.com.au>`) |
 
 `nowakivisuals.com.au` must be verified in Resend: its DNS records live at GoDaddy. After changing an environment variable, redeploy for it to take effect.

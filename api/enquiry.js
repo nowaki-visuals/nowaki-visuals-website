@@ -3,11 +3,12 @@
 //
 // Environment variables (set in Vercel → Project → Settings → Environment Variables):
 //   RESEND_API_KEY  required  Resend API key (sending access). Never commit it.
-//   ENQUIRY_TO      optional  Inbox that receives enquiries.  Default: nowaki.visuals@gmail.com
+//   ENQUIRY_TO      optional  Inbox that receives enquiries.  Default: website@nowakivisuals.com.au (temporary, see TO below)
 //   ENQUIRY_FROM    optional  Sender; its domain must be verified in Resend.
 //                             Default: nowaki visuals website <enquiries@nowakivisuals.com.au>
 
-const TO = process.env.ENQUIRY_TO || 'nowaki.visuals@gmail.com';
+// TEMPORARY (2026-12-08): enquiries go to website@ while testing. Switch back to 'nowaki.visuals@gmail.com' when confirmed.
+const TO = process.env.ENQUIRY_TO || 'website@nowakivisuals.com.au';
 const FROM = process.env.ENQUIRY_FROM || 'nowaki visuals website <enquiries@nowakivisuals.com.au>';
 
 const PACKAGES = {
