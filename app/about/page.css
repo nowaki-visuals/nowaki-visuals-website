@@ -1,0 +1,8 @@
+/* about page — scoped under .pg-about so its rules can't leak into other pages */
+.pg-about{
+    .banner .ph{width:var(--wrap);margin-inline:auto;aspect-ratio:1596/760}
+    .founder{display:grid;grid-template-columns:1fr 1fr;gap:30px;align-items:center}
+    .founder .ph{aspect-ratio:4/5}
+    .founder .role{color:var(--dim);font-size:var(--h4);font-weight:600;line-height:1.2;margin-top:12px}
+    @media (max-width:900px){.founder{grid-template-columns:1fr}}
+}
