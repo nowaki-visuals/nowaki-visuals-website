@@ -1,5 +1,5 @@
 // What the gallery page sends to the browser: photo sizes plus short-lived signed links.
-// Storage keys and original file sizes stay on the server.
+// Storage keys stay on the server.
 import type { Storage } from '../storage/types.ts';
 import type { Album, Photo } from './types.ts';
 
@@ -16,11 +16,12 @@ export type GalleryPhoto = {
   sm: { url: string; w: number };
   md: { url: string; w: number };
   lg: { url: string; w: number; h: number };
-  download: { web: string; original: string; originalMb: number };
+  download: DownloadLinks & { originalMb: number; webBytes: number; originalBytes: number };
 };
 
 export type GalleryView = {
   id: string;
+  slug: string;
   title: string;
   date: string;
   category: string;
@@ -35,16 +36,26 @@ function baseName(filename: string) {
   return filename.replace(/\.[^.]+$/, '') || 'photo';
 }
 
+export type DownloadLinks = { web: string; original: string };
+
+/** Signed links for the two downloads of a photo (web-size JPEG and the untouched original). */
+export async function downloadLinks(storage: Storage, p: Photo): Promise<DownloadLinks> {
+  const [web, original] = await Promise.all([
+    storage.signGet(p.variants.dl.key, { downloadName: `${baseName(p.filename)}-web.jpg` }),
+    storage.signGet(p.original.key, { downloadName: p.filename }),
+  ]);
+  return { web, original };
+}
+
 export async function buildGalleryView(storage: Storage, album: Album, photos: Photo[]): Promise<GalleryView> {
   const view = await Promise.all(
     photos.map(async (p): Promise<GalleryPhoto> => {
       const v = p.variants;
-      const [sm, md, lg, web, original] = await Promise.all([
+      const [sm, md, lg, links] = await Promise.all([
         storage.signGet(v.sm.key),
         storage.signGet(v.md.key),
         storage.signGet(v.lg.key),
-        storage.signGet(v.dl.key, { downloadName: `${baseName(p.filename)}-web.jpg` }),
-        storage.signGet(p.original.key, { downloadName: p.filename }),
+        downloadLinks(storage, p),
       ]);
       return {
         id: p.id,
@@ -56,7 +67,12 @@ export async function buildGalleryView(storage: Storage, album: Album, photos: P
         sm: { url: sm, w: v.sm.width },
         md: { url: md, w: v.md.width },
         lg: { url: lg, w: v.lg.width, h: v.lg.height },
-        download: { web, original, originalMb: Math.round((p.original.bytes / 1048576) * 10) / 10 },
+        download: {
+          ...links,
+          originalMb: Math.round((p.original.bytes / 1048576) * 10) / 10,
+          webBytes: v.dl.bytes,
+          originalBytes: p.original.bytes,
+        },
       };
     }),
   );
@@ -64,6 +80,7 @@ export async function buildGalleryView(storage: Storage, album: Album, photos: P
   const sets = album.sets.filter((s) => view.some((p) => p.set === s));
   return {
     id: album.id,
+    slug: album.slug,
     title: album.title,
     date: album.date,
     category: album.category,

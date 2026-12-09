@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { GalleryPhoto, GalleryView } from '@/lib/gallery/view';
+import DownloadAll from './DownloadAll';
 import Viewer from './Viewer';
 
 type Filter = { kind: 'all' } | { kind: 'set'; set: string } | { kind: 'favs' };
@@ -148,7 +149,9 @@ export default function Gallery({ view }: { view: GalleryView }) {
               </button>
             ))}
           </div>
-          <button
+          <div className="gl-bar-right">
+            {total > 0 && <DownloadAll view={view} slug={view.slug} favs={favs} currentSet={filter.kind === 'set' ? filter.set : null} />}
+            <button
             className={`gl-favs${filter.kind === 'favs' ? ' on' : ''}`}
             aria-pressed={filter.kind === 'favs'}
             onClick={() => choose(filter.kind === 'favs' ? { kind: 'all' } : { kind: 'favs' })}
@@ -157,6 +160,7 @@ export default function Gallery({ view }: { view: GalleryView }) {
             <span className="gl-favs-label">Favourites</span>
             <span className="gl-favs-n">{favs.size}</span>
           </button>
+          </div>
         </div>
       </div>
 

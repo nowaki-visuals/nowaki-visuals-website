@@ -78,6 +78,8 @@ Spam protection: a hidden field that only bots fill in (`hp_nv`), and a check fo
 
 It also makes a ~20 px blurred preview, which is shown while the photo loads. The original is kept untouched for the "Full resolution" download. The bucket is private: the gallery page hands out signed links that expire after at most 2 hours. Links are re-signed once an hour, so a browser can reuse photos it has already downloaded. Accepted: JPEG, PNG, WebP, TIFF, up to 100 MB each (no limit on photos per album). iPhone HEIC must be exported as JPEG first.
 
+**Download all.** The gallery bar has a "Download all" dropdown: whole album (one folder per set), any single set, or the client's favourites, at full resolution or web size, with the total size shown for each option. The zip is built **in the client's browser** from the stored photos, so no server has to zip 10-15 GB. In Chrome or Edge on a computer the client picks where to save, and the zip streams straight to disk at any size. Other browsers build it in memory, so large downloads come in parts (1 GB on computers, 300 MB on phones), each saved with a click. Download links are refreshed during long downloads (`/api/gallery/<slug>/downloads`). The bucket's CORS rule must allow `GET` from the site (included below).
+
 **Managing an album.** Under the upload area, "In this album" lists every photo. From there Seigo can make a photo the cover (the large photo at the top of the gallery), move it to another set, or delete it; deleting also removes its files from storage. Every change is live straight away, and there is no save step. If the cover is deleted, the album's first photo becomes the cover.
 
 **Environment variables** (Vercel → Settings → Environment Variables; never commit them):

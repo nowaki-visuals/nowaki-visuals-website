@@ -35,6 +35,45 @@
   .gl-tabs button.on,.gl-favs.on{background:var(--fg);color:var(--surface)}
   .gl-favs{background:#fff;color:var(--fg);box-shadow:inset 0 0 0 1px #D2D2CF}
   .gl-favs i{font-size:18px}
+  .gl-bar-right{display:flex;align-items:center;gap:10px;flex:none}
+
+  /* ---------- download all ---------- */
+  .gl-dlall{position:relative}
+  .gl-dl-btn{display:inline-flex;align-items:center;gap:10px;height:46px;padding:0 18px 0 22px;border-radius:999px;border:0;background:var(--fg);color:#fff;font-weight:600;font-size:14px;line-height:1;cursor:pointer;white-space:nowrap;transition:background .25s var(--ease),opacity .25s}
+  .gl-dl-btn i{font-size:18px}
+  .gl-dl-btn .gl-dl-chev{transition:transform .3s var(--ease);opacity:.7}
+  .gl-dl-btn.on .gl-dl-chev{transform:rotate(180deg)}
+  .gl-dl-btn:hover{background:#2A2A2A}
+  .gl-dl-btn:disabled{opacity:.45;cursor:default}
+  .gl-dl-menu{position:absolute;top:calc(100% + 12px);right:0;z-index:5;width:360px;background:#fff;box-shadow:0 0 0 1px var(--line),0 30px 70px -24px rgba(0,0,0,.22);padding:18px;animation:gv-menu .25s var(--ease)}
+  .gl-dl-q{display:grid;grid-template-columns:1fr 1fr;padding:4px;background:var(--bg);border-radius:999px}
+  .gl-dl-q button{height:38px;border:0;border-radius:999px;background:none;color:var(--muted);font-weight:600;font-size:13px;cursor:pointer;transition:background .25s var(--ease),color .25s,box-shadow .25s}
+  .gl-dl-q button.on{background:#fff;color:var(--fg);box-shadow:0 1px 3px rgba(0,0,0,.08),inset 0 0 0 1px var(--line)}
+  .gl-dl-hint{font-size:13px;line-height:1.45;color:var(--muted);margin:12px 4px 10px}
+  .gl-dl-opts{display:flex;flex-direction:column;border-top:1px solid var(--line)}
+  .gl-dl-opts button{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 6px;border:0;border-bottom:1px solid var(--line);background:none;text-align:left;cursor:pointer;transition:background .2s,padding .3s var(--ease)}
+  .gl-dl-opts button:hover,.gl-dl-opts button:focus-visible{background:var(--bg);padding-inline:12px;outline:none}
+  .gl-dl-opts button:disabled{opacity:.4;cursor:default}
+  .gl-dl-name{display:inline-flex;align-items:center;gap:8px;font-weight:600;font-size:15px;line-height:1.3}
+  .gl-dl-name i{font-size:15px}
+  .gl-dl-name em{font-style:normal;font:500 10px/1 var(--font-mono),'JetBrains Mono',monospace;letter-spacing:.06em;text-transform:uppercase;color:var(--num);padding:4px 6px;box-shadow:inset 0 0 0 1px var(--line);border-radius:4px}
+  .gl-dl-size{font-size:13px;color:var(--muted);white-space:nowrap}
+  .gl-dl-foot{display:flex;gap:8px;align-items:flex-start;font-size:12px;line-height:1.45;color:var(--dim);margin:14px 4px 0}
+  .gl-dl-foot i{font-size:15px;margin-top:1px}
+
+  .gl-job{position:fixed;right:var(--gutter);bottom:32px;z-index:60;width:min(380px,calc(100vw - 40px));background:#fff;box-shadow:0 0 0 1px var(--line),0 30px 70px -24px rgba(0,0,0,.25);padding:22px 22px 18px;animation:gl-job-in .45s var(--ease)}
+  .gl-job-head{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-bottom:14px}
+  .gl-job-head b{font-size:16px;line-height:1.3}
+  .gl-job-head span{font:500 11px/1 var(--font-mono),'JetBrains Mono',monospace;letter-spacing:.06em;text-transform:uppercase;color:var(--num);white-space:nowrap}
+  .gl-job-bar{height:3px;background:var(--surface);overflow:hidden}
+  .gl-job-bar span{display:block;height:100%;background:var(--fg);transform-origin:left;transition:transform .3s var(--ease)}
+  .gl-job.ready .gl-job-bar span{background:var(--num)}
+  .gl-job-meta{font-size:13px;color:var(--muted);margin-top:10px;line-height:1.4}
+  .gl-job-note{font-size:13px;line-height:1.5;color:var(--muted);margin-top:8px}
+  .gl-job-note.err{color:#B5412F}
+  .gl-job.done .gl-job-head b::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--fg);margin-right:10px;vertical-align:middle}
+  .gl-job-acts{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}
+  .gl-job-acts .btn.sm{height:40px;padding:0 20px}
   .gl-favs:hover{background:#fff;box-shadow:inset 0 0 0 1px var(--fg)}
 
   /* ---------- sets + justified grid ---------- */
@@ -87,7 +126,13 @@
     .gl-grid{--h:110px}
     .gl-bar-in{padding-block:10px;gap:10px}
     .gl-tabs button,.gl-favs{height:40px;padding:0 16px}
-    .gl-favs-label{display:none}
+    .gl-favs-label,.gl-dl-label,.gl-dl-chev{display:none}
+    .gl-dl-btn{height:40px;padding:0 14px}
+    /* The bar's backdrop-filter makes it the containing block, so anchor the menu to the bar, full width. */
+    .gl-bar-in{position:relative}
+    .gl-dlall{position:static}
+    .gl-dl-menu{left:0;right:0;top:calc(100% - 2px);width:auto;max-height:calc(100dvh - 190px);overflow-y:auto}
+    .gl-job{right:20px;bottom:20px}
   }
 }
 
@@ -144,6 +189,7 @@
 @keyframes gl-pop{0%{transform:scale(1)}40%{transform:scale(1.3)}100%{transform:scale(1)}}
 @keyframes gv-in-fwd{from{opacity:0;transform:translateX(48px)}to{opacity:1;transform:none}}
 @keyframes gv-in-back{from{opacity:0;transform:translateX(-48px)}to{opacity:1;transform:none}}
+@keyframes gl-job-in{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
 @keyframes gv-menu{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
 
 @media (prefers-reduced-motion:reduce){
