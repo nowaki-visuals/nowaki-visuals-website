@@ -6,7 +6,7 @@
 //   S3_ENDPOINT           e.g. https://s3.ap-southeast-2.wasabisys.com
 //   S3_ACCESS_KEY_ID      Wasabi access key limited to this bucket
 //   S3_SECRET_ACCESS_KEY
-import { GetObjectCommand, HeadObjectCommand, PutObjectCommand, S3Client, S3ServiceException } from '@aws-sdk/client-s3';
+import { DeleteObjectCommand, GetObjectCommand, HeadObjectCommand, PutObjectCommand, S3Client, S3ServiceException } from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import { assertSafeKey, attachment, READ_EXPIRES_S, signingTime, type Storage } from './types.ts';
 
@@ -62,6 +62,12 @@ export function createS3Storage(): Storage {
           CacheControl: 'private, max-age=31536000, immutable',
         }),
       );
+    },
+    async delete(key) {
+      assertSafeKey(key);
+      // One request per file: the batch DeleteObjects call needs a checksum header that
+      // S3-compatible services handle inconsistently.
+      await client.send(new DeleteObjectCommand({ Bucket: bucket, Key: key }));
     },
     async head(key) {
       assertSafeKey(key);

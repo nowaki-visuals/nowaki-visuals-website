@@ -2,7 +2,7 @@
 // Files live in .data/storage/. "Signed links" point at /api/dev-storage/<key> and carry an
 // HMAC signature + expiry, so the upload and display code paths behave like the real thing.
 import { createHmac, timingSafeEqual } from 'node:crypto';
-import { mkdir, readFile, rename, stat, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, rename, rm, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { assertSafeKey, READ_EXPIRES_S, signingTime, type Storage } from './types.ts';
 
@@ -87,6 +87,11 @@ export function createLocalStorage(): Storage {
     },
     async put(key, body, contentType) {
       await writeLocal(key, body, contentType);
+    },
+    async delete(key) {
+      const p = filePath(key);
+      await rm(p, { force: true });
+      await rm(`${p}.type`, { force: true });
     },
     async head(key) {
       try {

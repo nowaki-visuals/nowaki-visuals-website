@@ -35,6 +35,46 @@
   .up-status{display:inline-flex;align-items:center;gap:8px;height:32px;padding:0 14px;border-radius:999px;background:var(--surface);color:var(--muted);font-size:13px;font-weight:600;white-space:nowrap}
   .up-row.done .up-status{background:#fff;color:var(--fg);box-shadow:inset 0 0 0 1px var(--fg)}
   .up-row.error .up-status{color:#B5412F}
+  .up-summary{display:flex;flex-direction:column;gap:10px;padding:20px 0;border-bottom:1px solid var(--line);animation:upfade .5s var(--ease)}
+  .up-summary > div{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:16px 20px;background:#fff;box-shadow:inset 0 0 0 1px var(--fg);font-size:15px;line-height:1.5}
+  .up-summary > div > i{font-size:24px}
+  .up-summary > div > span{flex:1;min-width:220px}
+  .up-summary a{display:inline-flex;align-items:center;gap:6px;font-weight:600;white-space:nowrap}
+  .up-summary a:hover{text-decoration:underline}
+  .up-summary .bad{box-shadow:inset 0 0 0 1px #B5412F;color:#B5412F}
+
+  /* photos in the album */
+  .ap{padding-top:clamp(40px,4vw,70px);border-top:1px solid var(--fg)}
+  .ap-head{display:flex;justify-content:space-between;align-items:flex-end;gap:24px;flex-wrap:wrap;margin-bottom:30px}
+  .ap-head .h3{margin-bottom:10px}
+  .ap-head p{font-size:14px;line-height:1.5}
+  .ap-tabs{display:flex;gap:8px;flex-wrap:wrap}
+  .ap-tabs button{display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 18px;border-radius:999px;border:0;background:var(--surface);color:var(--muted);font-weight:600;font-size:13px;cursor:pointer;transition:background .25s var(--ease),color .25s}
+  .ap-tabs button span{font:500 11px/1 var(--font-mono),'JetBrains Mono',monospace;opacity:.6}
+  .ap-tabs button.on{background:var(--fg);color:var(--surface)}
+  .ap-none{padding:30px 0}
+  .ap-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:20px}
+  .ap-card{background:#fff;box-shadow:inset 0 0 0 1px var(--line);transition:opacity .2s}
+  .ap-card.busy{opacity:.5;pointer-events:none}
+  .ap-img{aspect-ratio:4/3}
+  .ap-img img{animation:upfade .5s var(--ease)}
+  .ap-badge{position:absolute;top:10px;left:10px;z-index:1;display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 12px;border-radius:999px;background:var(--fg);color:#fff;font-size:12px;font-weight:600;line-height:1}
+  .ap-confirm{position:absolute;inset:0;z-index:2;display:flex;flex-direction:column;justify-content:center;gap:6px;padding:16px;background:rgba(255,255,255,.95);backdrop-filter:blur(6px);font-size:13px;line-height:1.4;animation:upfade .25s var(--ease)}
+  .ap-confirm b{font-size:15px}
+  .ap-confirm span{color:var(--muted)}
+  .ap-confirm div{display:flex;gap:8px;margin-top:8px}
+  .ap-confirm .btn.sm{height:38px;padding:0 18px}
+  .ap-yes{background:#B5412F;color:#fff}
+  .ap-yes:hover{background:#9A3526}
+  .ap-card figcaption{padding:14px 14px 12px}
+  .ap-name{font-weight:600;font-size:14px;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .ap-meta{font-size:12px;color:var(--dim);line-height:1.4;margin-top:2px}
+  .ap-acts{display:flex;gap:6px;margin-top:12px}
+  .ap-move{flex:1;min-width:0;height:36px;padding:0 28px 0 12px;border:0;background:var(--bg) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='7'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%235C5C5C' stroke-width='1.5' fill='none'/%3E%3C/svg%3E") no-repeat right 10px center;appearance:none;font-size:13px;font-weight:600;cursor:pointer}
+  .ap-btn{flex:none;width:36px;height:36px;border:0;border-radius:50%;background:var(--bg);color:var(--fg);display:grid;place-items:center;font-size:18px;cursor:pointer;transition:background .2s,color .2s}
+  .ap-btn:hover{background:var(--surface)}
+  .ap-btn:disabled{cursor:default;color:var(--fg);background:transparent}
+  .ap-btn.del:hover{background:#F6E3DF;color:#B5412F}
   @media (max-width:900px){.up-target,.up-new{grid-template-columns:1fr}.up-row{grid-template-columns:56px 1fr}.up-thumb{width:56px;height:56px}.up-status{grid-column:2;justify-self:start}}
 }
 @keyframes upfade{from{opacity:0}to{opacity:1}}

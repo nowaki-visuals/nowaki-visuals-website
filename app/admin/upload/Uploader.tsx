@@ -2,10 +2,13 @@
 
 import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import AlbumPhotos from './AlbumPhotos';
 
 type Album = { id: string; slug: string; title: string; date: string; category: string; sets: string[]; photoCount: number };
 type Status = 'queued' | 'uploading' | 'processing' | 'done' | 'error';
-type Item = { uid: number; file: File; status: Status; progress: number; error?: string; thumb?: string };
+/** Where a file goes is fixed when it is added, so changing the album/set mid-batch can't redirect it. */
+type Target = { slug: string; title: string; set: string };
+type Item = { uid: number; file: File; target: Target; status: Status; progress: number; error?: string; thumb?: string };
 
 const TOKEN_KEY = 'nowaki_admin_token';
 const PARALLEL = 3;
@@ -38,10 +41,11 @@ export default function Uploader() {
   const uid = useRef(0);
   const running = useRef(0);
 
+  const [refresh, setRefresh] = useState(0); // bumps when the album's photos change
   const api = useCallback(
-    async (path: string, body?: unknown, tok = token) => {
+    async (path: string, body?: unknown, tok = token, method?: 'PATCH' | 'DELETE') => {
       const r = await fetch(path, {
-        method: body === undefined ? 'GET' : 'POST',
+        method: method ?? (body === undefined ? 'GET' : 'POST'),
         headers: { 'x-admin-token': tok, ...(body === undefined ? {} : { 'Content-Type': 'application/json' }) },
         body: body === undefined ? undefined : JSON.stringify(body),
       });
@@ -97,11 +101,11 @@ export default function Uploader() {
   const pump = useCallback(() => {
     while (running.current < PARALLEL) {
       const next = itemsRef.current.find((i) => i.status === 'queued');
-      if (!next || !album) return;
+      if (!next) return;
       itemsRef.current = itemsRef.current.map((i) => (i.uid === next.uid ? { ...i, status: 'uploading' } : i));
       update(next.uid, { status: 'uploading' });
       running.current++;
-      const target = { slug: album.slug, set: set || album.sets[0] };
+      const target = next.target;
       (async () => {
         try {
           const f = next.file;
@@ -120,7 +124,7 @@ export default function Uploader() {
         }
       })();
     }
-  }, [album, api, set]);
+  }, [api]);
 
   useEffect(() => {
     if (items.some((i) => i.status === 'queued')) pump();
@@ -130,12 +134,17 @@ export default function Uploader() {
   const busy = items.some((i) => i.status === 'queued' || i.status === 'uploading' || i.status === 'processing');
   const wasBusy = useRef(false);
   useEffect(() => {
-    if (wasBusy.current && !busy && authed) loadAlbums(token).catch(() => {});
+    if (wasBusy.current && !busy && authed) {
+      loadAlbums(token).catch(() => {});
+      setRefresh((n) => n + 1);
+    }
     wasBusy.current = busy;
   }, [busy, authed, loadAlbums, token]);
 
   const addFiles = (files: FileList | File[]) => {
-    const list = [...files].map((file) => ({ uid: ++uid.current, file, status: 'queued' as Status, progress: 0 }));
+    if (!album) return;
+    const target = { slug: album.slug, title: album.title, set: set || album.sets[0] };
+    const list = [...files].map((file) => ({ uid: ++uid.current, file, target, status: 'queued' as Status, progress: 0 }));
     setItems((cur) => [...cur, ...list]);
   };
 
@@ -184,6 +193,17 @@ export default function Uploader() {
   }
 
   const done = items.filter((i) => i.status === 'done').length;
+  const failed = items.filter((i) => i.status === 'error').length;
+  // "3 photos added to Album › Set", one line per destination, shown once the batch is finished.
+  const summary = Object.values(
+    items
+      .filter((i) => i.status === 'done')
+      .reduce<Record<string, { t: Target; n: number }>>((acc, i) => {
+        const k = `${i.target.slug}\n${i.target.set}`;
+        (acc[k] ||= { t: i.target, n: 0 }).n++;
+        return acc;
+      }, {}),
+  );
 
   return (
     <div className="up">
@@ -284,7 +304,7 @@ export default function Uploader() {
           <i className="bx bx-cloud-upload"></i>
         </span>
         <b>{album ? 'Drop photos here, or click to choose' : 'Create an album first'}</b>
-        <span className="muted">JPEG, PNG, WebP or TIFF · up to 80 MB each · {album ? `into ${album.title} › ${set}` : ''}</span>
+        <span className="muted">JPEG, PNG, WebP or TIFF · up to 100 MB each · {album ? `into ${album.title} › ${set}` : ''}</span>
       </label>
 
       {items.length > 0 && (
@@ -299,6 +319,35 @@ export default function Uploader() {
               </button>
             )}
           </div>
+          {!busy && (summary.length > 0 || failed > 0) && (
+            <div className="up-summary" role="status">
+              {summary.map(({ t, n }) => (
+                <div key={t.slug + t.set}>
+                  <i className="bx bx-check-circle"></i>
+                  <span>
+                    <b>
+                      {n} photo{n === 1 ? '' : 's'} added
+                    </b>{' '}
+                    to {t.title} › {t.set}. Already live in the gallery, nothing else to save.
+                  </span>
+                  <Link href={`/gallery/${t.slug}`} target="_blank">
+                    View gallery <i className="bx bx-right-arrow-alt"></i>
+                  </Link>
+                </div>
+              ))}
+              {failed > 0 && (
+                <div className="bad">
+                  <i className="bx bx-error-circle"></i>
+                  <span>
+                    <b>
+                      {failed} file{failed === 1 ? '' : 's'} failed
+                    </b>{' '}
+                    and {failed === 1 ? 'was' : 'were'} not added. The reason is shown next to each one below.
+                  </span>
+                </div>
+              )}
+            </div>
+          )}
           {items.map((i) => (
             <div className={`up-row ${i.status}`} key={i.uid}>
               <div className="up-thumb ph">
@@ -322,6 +371,8 @@ export default function Uploader() {
           ))}
         </div>
       )}
+
+      {album && <AlbumPhotos slug={album.slug} api={api} refresh={refresh} onChange={() => loadAlbums(token).catch(() => {})} />}
     </div>
   );
 }

@@ -34,7 +34,7 @@ The contact form needs `RESEND_API_KEY` to actually send. Without it, the form s
 | `public/assets/` | Logos, and `photos/` for real photos. The enquiry email loads the logos from `/assets/`, so keep those paths. |
 | `app/gallery/[slug]/` | Client gallery page (cover, set tabs, justified grid, favourites, viewer, downloads) |
 | `app/admin/upload/` | Photo upload page (interim password, see below) |
-| `app/api/admin/` | Upload API: create albums, sign uploads, process finished uploads |
+| `app/api/admin/` | Admin API: create albums, sign uploads, process finished uploads, list / move / set cover / delete photos |
 | `lib/images/process.ts` | **sharp**: rotation, sRGB, metadata removal, the four web sizes, blur preview |
 | `lib/storage/` | Photo storage: Wasabi (`s3.ts`) or a local folder for development (`local.ts`) |
 | `lib/gallery/` | Albums and photos: types, interim JSON index, upload processing, what the page receives |
@@ -76,7 +76,9 @@ Spam protection: a hidden field that only bots fill in (`hp_nv`), and a check fo
 | `lg` | 2400 px long edge | WebP | full-screen viewer |
 | `dl` | 2400 px long edge | JPEG | "Web size" download |
 
-It also makes a ~20 px blurred preview, which is shown while the photo loads. The original is kept untouched for the "Full resolution" download. The bucket is private: the gallery page hands out signed links that expire after at most 2 hours. Links are re-signed once an hour, so a browser can reuse photos it has already downloaded. Accepted: JPEG, PNG, WebP, TIFF, up to 80 MB. iPhone HEIC must be exported as JPEG first.
+It also makes a ~20 px blurred preview, which is shown while the photo loads. The original is kept untouched for the "Full resolution" download. The bucket is private: the gallery page hands out signed links that expire after at most 2 hours. Links are re-signed once an hour, so a browser can reuse photos it has already downloaded. Accepted: JPEG, PNG, WebP, TIFF, up to 100 MB each (no limit on photos per album). iPhone HEIC must be exported as JPEG first.
+
+**Managing an album.** Under the upload area, "In this album" lists every photo. From there Seigo can make a photo the cover (the large photo at the top of the gallery), move it to another set, or delete it; deleting also removes its files from storage. Every change is live straight away, and there is no save step. If the cover is deleted, the album's first photo becomes the cover.
 
 **Environment variables** (Vercel → Settings → Environment Variables; never commit them):
 

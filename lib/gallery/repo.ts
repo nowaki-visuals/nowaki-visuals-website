@@ -94,3 +94,46 @@ export async function addPhoto(photo: Photo): Promise<Photo> {
     return photo;
   });
 }
+
+export async function getPhoto(id: string): Promise<Photo | null> {
+  return (await load()).photos.find((p) => p.id === id) ?? null;
+}
+
+/** Move a photo to another set of its album. */
+export async function movePhoto(id: string, set: string): Promise<Photo> {
+  return mutate((db) => {
+    const photo = db.photos.find((p) => p.id === id);
+    if (!photo) throw new Error('Photo not found');
+    const album = db.albums.find((a) => a.id === photo.albumId)!;
+    if (!album.sets.includes(set)) throw new Error('Unknown set');
+    photo.set = set;
+    return photo;
+  });
+}
+
+export async function setCover(id: string): Promise<Album> {
+  return mutate((db) => {
+    const photo = db.photos.find((p) => p.id === id);
+    if (!photo) throw new Error('Photo not found');
+    const album = db.albums.find((a) => a.id === photo.albumId)!;
+    album.coverPhotoId = photo.id;
+    return album;
+  });
+}
+
+/**
+ * Remove a photo's record and return it, so the caller can delete its files.
+ * If it was the cover, the album's first remaining photo becomes the cover.
+ */
+export async function deletePhoto(id: string): Promise<Photo | null> {
+  return mutate((db) => {
+    const photo = db.photos.find((p) => p.id === id);
+    if (!photo) return null;
+    db.photos = db.photos.filter((p) => p.id !== id);
+    const album = db.albums.find((a) => a.id === photo.albumId);
+    if (album && album.coverPhotoId === id) {
+      album.coverPhotoId = db.photos.filter((p) => p.albumId === album.id).sort(photoOrder)[0]?.id;
+    }
+    return photo;
+  });
+}

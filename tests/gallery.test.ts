@@ -89,3 +89,43 @@ test('ingest refuses missing uploads and unsupported types', async () => {
   await assert.rejects(ingestPhoto(storage, { album, photoId: newId(), contentType: 'image/jpeg', filename: 'x.jpg', set: '' }), IngestError);
   await assert.rejects(ingestPhoto(storage, { album, photoId: newId(), contentType: 'image/gif', filename: 'x.gif', set: '' }), IngestError);
 });
+
+test('rejected uploads are removed from storage', async () => {
+  const storage = createLocalStorage();
+  const album = (await repo.getAlbumBySlug('ingest'))!;
+  const photoId = newId();
+  const key = keys.original(album.id, photoId, 'jpg');
+  await storage.put(key, Buffer.from('not really a jpeg'), 'image/jpeg');
+  await assert.rejects(ingestPhoto(storage, { album, photoId, contentType: 'image/jpeg', filename: 'fake.jpg', set: '' }));
+  assert.equal(await storage.head(key), null);
+});
+
+test('move, set cover, delete (cover falls back to the next photo)', async () => {
+  const storage = createLocalStorage();
+  const album = await repo.createAlbum({ title: 'Manage', date: '2026-12-05', category: 'Wedding', sets: ['Ceremony', 'Reception'] });
+  const jpg = await sharp({ create: { width: 800, height: 600, channels: 3, background: '#789' } }).jpeg().toBuffer();
+  const ids: string[] = [];
+  for (const name of ['A_1.jpg', 'A_2.jpg', 'A_3.jpg']) {
+    const photoId = newId();
+    await storage.put(keys.original(album.id, photoId, 'jpg'), jpg, 'image/jpeg');
+    await ingestPhoto(storage, { album, photoId, contentType: 'image/jpeg', filename: name, set: 'Ceremony' });
+    ids.push(photoId);
+  }
+  assert.equal((await repo.getAlbumBySlug('manage'))?.coverPhotoId, ids[0], 'first upload becomes the cover');
+
+  await repo.movePhoto(ids[2], 'Reception');
+  assert.equal((await repo.getPhoto(ids[2]))?.set, 'Reception');
+  await assert.rejects(repo.movePhoto(ids[2], 'Not a set'), /Unknown set/);
+
+  await repo.setCover(ids[1]);
+  assert.equal((await repo.getAlbumBySlug('manage'))?.coverPhotoId, ids[1]);
+
+  const removed = await repo.deletePhoto(ids[1]);
+  for (const k of [removed!.original.key, ...Object.values(removed!.variants).map((v) => v.key)]) await storage.delete(k);
+  const after = (await repo.getAlbumWithPhotos('manage'))!;
+  assert.deepEqual(after.photos.map((p) => p.id), [ids[0], ids[2]]);
+  assert.equal(after.album.coverPhotoId, ids[0], 'deleting the cover picks the next photo');
+  assert.equal(await storage.head(removed!.variants.lg.key), null, 'files are gone');
+  assert.equal(await repo.deletePhoto(ids[1]), null, 'deleting twice is harmless');
+  await storage.delete(removed!.variants.lg.key); // missing file: no error
+});

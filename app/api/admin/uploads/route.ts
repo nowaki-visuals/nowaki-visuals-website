@@ -30,7 +30,7 @@ export async function POST(req: Request) {
       const size = typeof f.size === 'number' ? f.size : 0;
       const ext = ACCEPTED_TYPES[type];
       if (!ext) return { name, error: 'Not a JPEG, PNG, WebP or TIFF image.' };
-      if (size > MAX_UPLOAD_BYTES) return { name, error: 'Larger than 80 MB.' };
+      if (size > MAX_UPLOAD_BYTES) return { name, error: 'Larger than 100 MB.' };
       const photoId = newId();
       return {
         name,

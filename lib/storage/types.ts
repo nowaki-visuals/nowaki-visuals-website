@@ -12,6 +12,8 @@ export interface Storage {
   signGet(key: string, opts?: { expiresIn?: number; downloadName?: string }): Promise<string>;
   get(key: string): Promise<Buffer>;
   put(key: string, body: Buffer, contentType: string): Promise<void>;
+  /** Remove a file. Removing a file that doesn't exist is not an error. */
+  delete(key: string): Promise<void>;
   /** Size and type of a stored file, or null if it doesn't exist. */
   head(key: string): Promise<{ size: number; contentType?: string } | null>;
 }

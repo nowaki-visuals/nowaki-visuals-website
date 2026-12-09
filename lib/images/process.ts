@@ -70,10 +70,10 @@ export async function processImage(input: Buffer): Promise<ProcessedImage> {
   try {
     meta = await sharp(input, { limitInputPixels: MAX_PIXELS }).metadata();
   } catch {
-    throw new UnsupportedImageError('This file is not an image sharp can read.');
+    throw new UnsupportedImageError('This file isn’t a photo we can read. Export it as JPEG and try again.');
   }
   if (!meta.format || !ACCEPTED_FORMATS.has(meta.format)) {
-    throw new UnsupportedImageError(`Unsupported image format: ${meta.format ?? 'unknown'}. Use JPEG, PNG, WebP or TIFF.`);
+    throw new UnsupportedImageError(`${(meta.format ?? 'This').toUpperCase()} files aren’t supported. Export as JPEG, PNG, WebP or TIFF.`);
   }
 
   // One decoded, oriented, colour-managed source; each variant is a clone of it.
