@@ -1,5 +1,5 @@
 // Database schema for client galleries. Postgres on Neon (AWS Sydney).
-// After changing this file: `npx prisma migrate dev --name <what-changed>` (needs DIRECT_URL).
+// After changing this file: `npx prisma migrate dev --name <what-changed>` (needs DATABASE_URL_UNPOOLED).
 
 generator client {
   provider               = "prisma-client"

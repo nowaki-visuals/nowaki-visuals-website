@@ -4,7 +4,9 @@ out/
 next-env.d.ts
 *.tsbuildinfo
 .vercel
+.env
 .env*.local
+.neon
 
 # local photo storage (development)
 .data/

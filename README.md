@@ -88,7 +88,7 @@ It also makes a ~20 px blurred preview, which is shown while the photo loads. Th
 | Variable | Value |
 |----------|-------|
 | `DATABASE_URL` | Neon connection string, **pooled** (host contains `-pooler`). Neon → Connect. |
-| `DIRECT_URL` | Neon connection string with pooling off. Only used to apply migrations. |
+| `DATABASE_URL_UNPOOLED` | Neon connection string with pooling off. Only used to apply migrations. |
 | `S3_BUCKET` | Wasabi bucket name, e.g. `nowaki-galleries`. Keep it private (no public access). |
 | `S3_REGION` | e.g. `ap-southeast-2` (Wasabi Sydney) |
 | `S3_ENDPOINT` | e.g. `https://s3.ap-southeast-2.wasabisys.com` |
@@ -111,7 +111,7 @@ It also makes a ~20 px blurred preview, which is shown while the photo loads. Th
 </CORSConfiguration>
 ```
 
-**Database.** Albums, photos and (soon) client access live in Postgres on Neon (AWS Sydney); Vercel functions run in Sydney too (`vercel.json` → `syd1`). The schema is `prisma/schema.prisma`. After changing it, run `npx prisma migrate dev --name <what-changed>` to create a migration in `prisma/migrations/`, and commit it. `npm run db:migrate` applies migrations to the database in `DIRECT_URL`. Run it against production before deploying code that needs a new migration. The Prisma client is generated into `lib/generated/` (not committed) on `npm install` and `npm run build`.
+**Database.** Albums, photos and (soon) client access live in Postgres on Neon (AWS Sydney); Vercel functions run in Sydney too (`vercel.json` → `syd1`). The schema is `prisma/schema.prisma`. After changing it, run `npx prisma migrate dev --name <what-changed>` to create a migration in `prisma/migrations/`, and commit it. `npm run db:migrate` applies migrations to the database in `DATABASE_URL_UNPOOLED`. Run it against production before deploying code that needs a new migration. The Prisma client is generated into `lib/generated/` (not committed) on `npm install` and `npm run build`.
 
 **Tests.** `npm test` runs everything; the database tests are skipped unless `TEST_DATABASE_URL` points at a throwaway Postgres on this machine (it is wiped each run):
 
