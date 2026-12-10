@@ -1,4 +1,5 @@
 import Cta from '@/components/Cta';
+import { PREVIEW } from '@/lib/preview-photos';
 import { pageMeta } from '@/lib/site';
 import './page.css';
 
@@ -21,12 +22,16 @@ export default function About() {
         </section>
 
         <div className="banner" data-screen-label="Banner">
-          <div className="ph rv" data-label="studio / crew"></div>
+          <div className="ph rv" data-label="studio / crew">
+            <img src={PREVIEW.aboutCrew.src} alt={PREVIEW.aboutCrew.alt} loading="lazy" decoding="async" />
+          </div>
         </div>
 
         <section className="section" data-screen-label="02 Founder">
           <div className="wrap founder">
-            <div className="ph rv" data-label="portrait — Seigo Suzuki"></div>
+            <div className="ph rv" data-label="portrait — Seigo Suzuki">
+              <img src={PREVIEW.aboutPortrait.src} alt={PREVIEW.aboutPortrait.alt} loading="lazy" decoding="async" />
+            </div>
             <div className="rv d1">
               <div className="counter">
                 <b>02</b>

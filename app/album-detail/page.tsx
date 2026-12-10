@@ -1,4 +1,5 @@
 import Cta from '@/components/Cta';
+import { PREVIEW } from '@/lib/preview-photos';
 import { pageMeta } from '@/lib/site';
 import AlbumGallery from './AlbumGallery';
 import './page.css';
@@ -10,7 +11,9 @@ export default function AlbumDetail() {
     <>
       <main className="pg-album-detail">
         <section className="a-hero" data-screen-label="01 Album Cover">
-          <div className="ph" data-label="album cover — full bleed"></div>
+          <div className="ph" data-label="album cover — full bleed">
+            <img src={PREVIEW.albumCover.src} alt={PREVIEW.albumCover.alt} loading="lazy" decoding="async" />
+          </div>
           <div className="a-hero-in">
             <h1 className="rv d1">Seigo’s Friend’s Wedding</h1>
             <div className="chips rv d2">

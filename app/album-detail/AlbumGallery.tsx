@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { ALBUM_PHOTOS } from '@/lib/preview-photos';
 
 // TODO(gallery): DEMO LOCK ONLY. The password is checked in the browser and can be bypassed.
 // Never put real client photos behind it. The custom gallery will check access on the server
@@ -16,6 +17,7 @@ const PHOTOS = RATIOS.map((ratio, i) => ({
   cat: CATS[i % 3],
   tone: i % 3 === 1 ? 'mid' : '',
   label: `img_${String(i + 1).padStart(3, '0')}.jpg`,
+  photo: ALBUM_PHOTOS[i],
 }));
 
 export default function AlbumGallery() {
@@ -152,7 +154,9 @@ export default function AlbumGallery() {
               >
                 <i className={`bx ${favs.has(i) ? 'bxs-heart' : 'bx-heart'}`}></i>
               </button>
-              <div className={`ph ${p.tone}`} style={{ aspectRatio: p.ratio }} data-label={p.label}></div>
+              <div className={`ph ${p.tone}`} style={{ aspectRatio: p.ratio }} data-label={p.label}>
+                <img src={p.photo.src} alt={p.photo.alt} loading="lazy" decoding="async" />
+              </div>
             </div>
           ))}
         </div>
@@ -171,7 +175,9 @@ export default function AlbumGallery() {
           <i className="bx bx-chevron-left"></i>
         </button>
         <div className="lb-stage">
-          <div className="ph" data-label={lb !== null ? PHOTOS[lb].label : ''}></div>
+          <div className="ph" data-label={lb !== null ? PHOTOS[lb].label : ''}>
+            {lb !== null && <img src={PHOTOS[lb].photo.src} alt={PHOTOS[lb].photo.alt} decoding="async" />}
+          </div>
         </div>
         <button className="circle-btn next" aria-label="Next" onClick={() => move(1)}>
           <i className="bx bx-chevron-right"></i>
