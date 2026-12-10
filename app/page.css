@@ -5,7 +5,7 @@
     .hero-grid{position:absolute;inset:0;display:flex;justify-content:center;gap:30px;padding-top:120px}
     .hero-col{display:flex;flex-direction:column;gap:50px;flex:0 0 clamp(180px,16.7vw,320px)}
     .hero-col:nth-child(odd){margin-top:60px}
-    .hero-col .ph{aspect-ratio:320/405;animation:drift 18s ease-in-out infinite alternate}
+    .hero-col .ph{aspect-ratio:320/405;animation:drift 12s ease-in-out infinite alternate;will-change:transform;backface-visibility:hidden}
     .hero-col:nth-child(even) .ph{animation-direction:alternate-reverse}
     .hero::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(247,247,245,.25) 0%,rgba(247,247,245,.45) 35%,rgba(247,247,245,.88) 70%,#F7F7F5 92%)}
     .hero-copy{position:relative;z-index:2;text-align:center;margin-top:40px}
@@ -85,4 +85,7 @@
     @media (max-width:900px){.work-row{grid-template-columns:1fr;min-height:0}.work-row.flip .copy{order:0}.work-row .zoom{aspect-ratio:4/3}.work-row .copy{padding:48px 32px}}
 }
 
-@keyframes drift{from{transform:translateY(-14px)}to{transform:translateY(14px)}}
+/* Slow drift. will-change + the tiny rotate keep browsers (Firefox especially) from snapping the photos
+   to whole pixels, which made the motion look jagged. */
+@keyframes drift{from{transform:translate3d(0,-20px,0) rotate(.01deg)}to{transform:translate3d(0,20px,0) rotate(.01deg)}}
+@media (prefers-reduced-motion:reduce){.pg-home .hero-col .ph{animation:none}}
