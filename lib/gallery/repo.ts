@@ -39,12 +39,23 @@ export function photoOrder(a: Photo, b: Photo) {
   return a.filename.localeCompare(b.filename, 'en', { numeric: true }) || a.createdAt.localeCompare(b.createdAt);
 }
 
-export async function listAlbums(): Promise<(Album & { photoCount: number; clients: string[] })[]> {
-  const rows = await db().album.findMany({
-    include: { _count: { select: { photos: true } }, clients: { select: { email: true }, orderBy: { createdAt: 'asc' } } },
-    orderBy: [{ date: 'desc' }, { createdAt: 'desc' }],
-  });
-  return rows.map(({ _count, clients, ...r }) => ({ ...toAlbum(r), photoCount: _count.photos, clients: clients.map((c) => c.email) }));
+export type AlbumSummary = Album & { photoCount: number; clients: string[]; lastUploadAt: string | null };
+
+export async function listAlbums(): Promise<AlbumSummary[]> {
+  const [rows, latest] = await Promise.all([
+    db().album.findMany({
+      include: { _count: { select: { photos: true } }, clients: { select: { email: true }, orderBy: { createdAt: 'asc' } } },
+      orderBy: [{ date: 'desc' }, { createdAt: 'desc' }],
+    }),
+    db().photo.groupBy({ by: ['albumId'], _max: { createdAt: true } }),
+  ]);
+  const last = new Map(latest.map((l) => [l.albumId, l._max.createdAt?.toISOString() ?? null]));
+  return rows.map(({ _count, clients, ...r }) => ({
+    ...toAlbum(r),
+    photoCount: _count.photos,
+    clients: clients.map((c) => c.email),
+    lastUploadAt: last.get(r.id) ?? null,
+  }));
 }
 
 export async function getAlbumBySlug(slug: string): Promise<Album | null> {

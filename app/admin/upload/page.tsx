@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { getViewer } from '@/lib/access';
 import Uploader from './Uploader';
@@ -17,7 +18,9 @@ export default async function UploadPage() {
           <b>
             <i className="bx bxs-lock-alt"></i>
           </b>
-          <b>Admin</b>
+          <Link href="/admin" className="up-back">
+            <i className="bx bx-left-arrow-alt"></i> All clients
+          </Link>
         </div>
         <h1 className="h1 rv d1">Upload photos</h1>
         <p className="lede rv d2">Originals go straight to storage. Each photo is then resized for the gallery, and its location data is removed.</p>

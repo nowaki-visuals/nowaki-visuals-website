@@ -33,6 +33,7 @@ The contact form needs `RESEND_API_KEY` to actually send. Without it, the form s
 | `lib/enquiry.ts` | Enquiry validation, spam checks and the email sent through Resend |
 | `public/assets/` | Logos, and `photos/` for real photos. The enquiry email loads the logos from `/assets/`, so keep those paths. |
 | `app/gallery/[slug]/` | Client gallery page (cover, set tabs, justified grid, favourites, viewer, downloads) |
+| `app/admin/` | Admin start page: every client album, searchable; each row opens it on the upload page |
 | `app/admin/upload/` | Photo upload page (admins only, see *Sign-in and access*) |
 | `proxy.ts`, `lib/access.ts`, `lib/admin.ts` | Sign-in (Clerk) and who may open what |
 | `app/api/admin/` | Admin API: create albums, sign uploads, process finished uploads, list / move / set cover / delete photos |
@@ -134,6 +135,7 @@ STORAGE_DRIVER=local npx next dev -H localhost   # use localhost, not 127.0.0.1,
 `.data/` holds the local photo files.
 
 **Sign-in and access (Clerk).** People sign in with an emailed code (no passwords).
+- **Admin pages:** signed in as an admin, the account menu (top right) has *Clients & albums* (`/admin`) and *Upload photos*. `/admin/upload?album=<slug>` opens a given album; `?new=1` opens the new-album form.
 - **Admins** (Seigo) are Clerk users with public metadata `{"role": "admin"}`: Clerk dashboard → Users → the user → Metadata → Public. Only admins can open `/admin/upload` and its API; anyone else gets a 404.
 - **Clients:** when Seigo creates an album he enters the client's email(s), and can change them later under "Who can open this album". A client signs in with that email and sees only their own albums. It works before the client has an account: they just sign up with that address. Only verified emails count.
 - Signed-out visitors to `/admin/...` or `/gallery/...` are sent to `/sign-in` and come back afterwards. Someone signed in whose email isn't on the list sees "Gallery not found" (the same as a wrong link, so album links can't be guessed).

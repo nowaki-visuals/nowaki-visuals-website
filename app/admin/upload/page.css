@@ -3,6 +3,8 @@
   .up-auth{max-width:560px;display:flex;flex-direction:column;gap:24px;align-items:flex-start}
   .up-auth .field{width:100%}
   .up-auth .input,.up .input{background:var(--bg)}
+  .up-back{display:inline-flex;align-items:center;gap:6px;order:2;color:inherit}
+  .up-back:hover{color:var(--fg)}
   .up-err{color:#B5412F;font-size:14px;font-weight:600;line-height:1.5}
 
   .up{display:flex;flex-direction:column;gap:30px}

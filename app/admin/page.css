@@ -1,0 +1,40 @@
+/* admin client list — scoped under .pg-admin */
+.pg-admin{
+  .cl{display:flex;flex-direction:column;gap:30px}
+  .cl-search{display:flex;align-items:center;gap:12px 24px}
+  .cl-field{position:relative;flex:1;display:flex;align-items:center}
+  .cl-field .bx{position:absolute;left:22px;font-size:22px;color:var(--dim);pointer-events:none}
+  .cl-field .input{width:100%;padding-left:58px;background:var(--surface)}
+  .cl-count{color:var(--muted);font-size:14px;white-space:nowrap}
+  .cl-empty{color:var(--muted)}
+  .cl-empty a{text-decoration:underline}
+
+  .cl-list{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
+  .cl-main{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1.2fr) 80px 130px;gap:24px;align-items:center}
+  .cl-head{color:var(--num);font-size:13px;font-weight:600;text-transform:uppercase;letter-spacing:.06em}
+  .cl-head:hover{background:none}
+  .cl-head .cl-main{padding-top:14px;padding-bottom:14px}
+  .cl-row{display:grid;grid-template-columns:1fr 90px;align-items:center;gap:24px;border-bottom:1px solid var(--line);transition:background .25s var(--ease)}
+  .cl-row:hover{background:var(--surface)}
+  .cl-main{padding:22px 0 22px 12px;color:inherit}
+  .cl-title{display:flex;flex-direction:column;gap:6px;min-width:0}
+  .cl-title b{font-size:var(--h4);font-weight:600;line-height:1.25}
+  .cl-title small,.cl-last{color:var(--muted);font-size:14px}
+  .cl-who{display:flex;flex-direction:column;gap:4px;min-width:0;font-size:15px}
+  .cl-who span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .cl-who em{color:#B5412F;font-style:normal;font-size:14px;font-weight:600}
+  .cl-num{font-variant-numeric:tabular-nums}
+  .cl-view{display:inline-flex;align-items:center;gap:6px;font-size:14px;font-weight:600;color:var(--muted);padding-right:12px;justify-self:end}
+  .cl-view:hover{color:var(--fg)}
+
+  @media (max-width:900px){
+    .cl-head{display:none}
+    .cl-search{flex-direction:column;align-items:stretch}
+    .cl-field{flex:none}
+    .cl-main{grid-template-columns:1fr;gap:8px;padding-right:0}
+    .cl-num,.cl-last{font-size:14px;color:var(--muted)}
+    .cl-num::after{content:" photos"}
+    .cl-last{display:none}
+    .cl-row{grid-template-columns:1fr auto;gap:12px}
+  }
+}

@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import AlbumPhotos from './AlbumPhotos';
 
-type Album = { id: string; slug: string; title: string; date: string; category: string; sets: string[]; photoCount: number; clients: string[] };
+type Album = { id: string; slug: string; title: string; date: string; category: string; sets: string[]; photoCount: number; clients: string[]; lastUploadAt: string | null };
 type Status = 'queued' | 'uploading' | 'processing' | 'done' | 'error';
 /** Where a file goes is fixed when it is added, so changing the album/set mid-batch can't redirect it. */
 type Target = { slug: string; title: string; set: string };
@@ -122,10 +122,14 @@ export default function Uploader() {
     try {
       const list = await loadAlbums();
       setAuthed(true);
-      if (list[0]) {
-        setSlug((s) => s || list[0].slug);
-        setSet((s) => s || list[0].sets[0] || '');
+      // /admin/upload?album=<slug> opens that album (links from the client list); ?new=1 opens the new-album form.
+      const q = new URLSearchParams(window.location.search);
+      const first = list.find((a) => a.slug === q.get('album')) ?? list[0];
+      if (first) {
+        setSlug((s) => s || first.slug);
+        setSet((s) => s || first.sets[0] || '');
       }
+      if (q.get('new') === '1') setCreating(true);
     } catch (e) {
       setAuthErr((e as Error).message);
     }
@@ -257,13 +261,14 @@ export default function Uploader() {
             value={slug}
             onChange={(e) => {
               setSlug(e.target.value);
+              window.history.replaceState(null, '', `/admin/upload?album=${encodeURIComponent(e.target.value)}`);
               setSet(albums.find((a) => a.slug === e.target.value)?.sets[0] || '');
             }}
           >
             {albums.length === 0 && <option value="">No albums yet</option>}
             {albums.map((a) => (
               <option key={a.id} value={a.slug}>
-                {a.title} · {a.photoCount} photos
+                {a.title} · {a.clients.length ? a.clients.join(', ') : 'no client yet'} · {a.photoCount} photos
               </option>
             ))}
           </select>

@@ -1,6 +1,6 @@
 'use client';
 
-import { Show, UserButton } from '@clerk/nextjs';
+import { Show, UserButton, useUser } from '@clerk/nextjs';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useState } from 'react';
@@ -23,6 +23,9 @@ export default function Nav() {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
+  // Admin shortcuts are only a convenience: the admin pages and APIs check the role on the server.
+  const { user } = useUser();
+  const isAdmin = (user?.publicMetadata as { role?: unknown } | undefined)?.role === 'admin';
 
   // Close the mobile menu after navigating.
   useEffect(() => setOpen(false), [pathname]);
@@ -59,7 +62,14 @@ export default function Nav() {
           </Link>
           {/* Only signed-in clients and Seigo see this; the public site looks unchanged. */}
           <Show when="signed-in">
-            <UserButton />
+            <UserButton>
+              {isAdmin && (
+                <UserButton.MenuItems>
+                  <UserButton.Link label="Clients & albums" labelIcon={<i className="bx bx-grid-alt" />} href="/admin" />
+                  <UserButton.Link label="Upload photos" labelIcon={<i className="bx bx-cloud-upload" />} href="/admin/upload" />
+                </UserButton.MenuItems>
+              )}
+            </UserButton>
           </Show>
           <button className="burger" aria-label="Menu" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
             <i className={`bx ${open ? 'bx-x' : 'bx-menu'}`}></i>
