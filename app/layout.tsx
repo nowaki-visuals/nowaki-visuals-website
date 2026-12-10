@@ -1,3 +1,4 @@
+import { ClerkProvider } from '@clerk/nextjs';
 import type { Metadata, Viewport } from 'next';
 import { Inter, JetBrains_Mono } from 'next/font/google';
 import Nav from '@/components/Nav';
@@ -31,10 +32,12 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <link rel="stylesheet" href="https://unpkg.com/boxicons@2.1.4/css/boxicons.min.css" />
       </head>
       <body>
-        <Nav />
-        {children}
-        <Footer />
-        <SiteEffects />
+        <ClerkProvider>
+          <Nav />
+          {children}
+          <Footer />
+          <SiteEffects />
+        </ClerkProvider>
       </body>
     </html>
   );

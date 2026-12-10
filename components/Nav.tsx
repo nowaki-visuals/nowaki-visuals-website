@@ -1,5 +1,6 @@
 'use client';
 
+import { Show, UserButton } from '@clerk/nextjs';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useState } from 'react';
@@ -56,6 +57,10 @@ export default function Nav() {
           <Link className="btn" href="/contact">
             Contact Us
           </Link>
+          {/* Only signed-in clients and Seigo see this; the public site looks unchanged. */}
+          <Show when="signed-in">
+            <UserButton />
+          </Show>
           <button className="burger" aria-label="Menu" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
             <i className={`bx ${open ? 'bx-x' : 'bx-menu'}`}></i>
           </button>
