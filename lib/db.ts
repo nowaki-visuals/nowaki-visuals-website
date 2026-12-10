@@ -7,7 +7,9 @@ function create() {
   const connectionString = process.env.DATABASE_URL;
   if (!connectionString) throw new Error('DATABASE_URL is not set (see .env.example)');
   return new PrismaClient({
-    adapter: new PrismaPg({ connectionString }),
+    // Neon's strings say sslmode=require, which node-postgres already treats as verify-full (checks the
+    // certificate). Say so explicitly: same security, and no warning about the meaning changing later.
+    adapter: new PrismaPg({ connectionString: connectionString.replace(/([?&]sslmode=)require\b/, '$1verify-full') }),
     // A big upload batch finishes many photos at once; let short transactions queue for a free
     // connection instead of failing after the default 2 seconds.
     transactionOptions: { maxWait: 15_000 },

@@ -13,7 +13,7 @@ export const dynamic = 'force-dynamic';
 type FileIn = { name?: unknown; type?: unknown; size?: unknown };
 
 export async function POST(req: Request) {
-  const denied = requireAdmin(req);
+  const denied = await requireAdmin();
   if (denied) return denied;
   const b = (await req.json().catch(() => null)) as { album?: unknown; files?: FileIn[] } | null;
   const album = typeof b?.album === 'string' ? await getAlbumBySlug(b.album) : null;

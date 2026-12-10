@@ -9,6 +9,9 @@
   .up-target{display:grid;grid-template-columns:1.4fr 1fr auto;gap:24px;align-items:end;padding:clamp(28px,3vw,50px)}
   .up-target-actions{display:flex;gap:12px;flex-wrap:wrap}
   .up-new{display:grid;grid-template-columns:1fr 1fr;gap:24px;padding:clamp(28px,3vw,50px)}
+  .up-clients{display:grid;grid-template-columns:1fr auto;gap:12px 24px;align-items:end;padding:clamp(24px,2.4vw,40px);margin-top:24px}
+  .up-clients-note{grid-column:1 / -1;margin:0;font-size:14px}
+  @media (max-width:900px){.up-clients{grid-template-columns:1fr}}
   .up-new-foot{grid-column:1/-1;display:flex;justify-content:flex-end;align-items:center;gap:20px}
   select.input:disabled{opacity:.5}
 

@@ -9,7 +9,7 @@ export const dynamic = 'force-dynamic';
 type Ctx = { params: Promise<{ id: string }> };
 
 export async function PATCH(req: Request, ctx: Ctx) {
-  const denied = requireAdmin(req);
+  const denied = await requireAdmin();
   if (denied) return denied;
   const id = (await ctx.params).id;
   const b = (await req.json().catch(() => null)) as { cover?: unknown; set?: unknown } | null;
@@ -29,8 +29,8 @@ export async function PATCH(req: Request, ctx: Ctx) {
   return Response.json({ error: 'Nothing to change.' }, { status: 400 });
 }
 
-export async function DELETE(req: Request, ctx: Ctx) {
-  const denied = requireAdmin(req);
+export async function DELETE(_req: Request, ctx: Ctx) {
+  const denied = await requireAdmin();
   if (denied) return denied;
   // Record first, files second: if a file delete fails, the gallery is still correct and
   // only an unused file is left behind (logged), never a photo pointing at missing files.

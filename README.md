@@ -33,7 +33,8 @@ The contact form needs `RESEND_API_KEY` to actually send. Without it, the form s
 | `lib/enquiry.ts` | Enquiry validation, spam checks and the email sent through Resend |
 | `public/assets/` | Logos, and `photos/` for real photos. The enquiry email loads the logos from `/assets/`, so keep those paths. |
 | `app/gallery/[slug]/` | Client gallery page (cover, set tabs, justified grid, favourites, viewer, downloads) |
-| `app/admin/upload/` | Photo upload page (interim password, see below) |
+| `app/admin/upload/` | Photo upload page (admins only, see *Sign-in and access*) |
+| `proxy.ts`, `lib/access.ts`, `lib/admin.ts` | Sign-in (Clerk) and who may open what |
 | `app/api/admin/` | Admin API: create albums, sign uploads, process finished uploads, list / move / set cover / delete photos |
 | `lib/images/process.ts` | **sharp**: rotation, sRGB, metadata removal, the four web sizes, blur preview |
 | `lib/storage/` | Photo storage: Wasabi (`s3.ts`) or a local folder for development (`local.ts`) |
@@ -93,7 +94,7 @@ It also makes a ~20 px blurred preview, which is shown while the photo loads. Th
 | `S3_REGION` | e.g. `ap-southeast-2` (Wasabi Sydney) |
 | `S3_ENDPOINT` | e.g. `https://s3.ap-southeast-2.wasabisys.com` |
 | `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` | A Wasabi access key limited to that bucket |
-| `ADMIN_TOKEN` | Interim upload password, at least 16 random characters. If unset, the upload page and API return 404. |
+| `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`, `CLERK_SECRET_KEY` | Clerk keys. Locally, `npx clerk@latest env pull` writes them. |
 | `STORAGE_DRIVER` | Optional. `local` stores in `.data/storage/` (development only). Default: Wasabi if `S3_BUCKET` is set. |
 
 **Wasabi bucket CORS.** The browser uploads directly to the bucket, so the bucket must allow it. In the Wasabi console, open the bucket → Settings → CORS and set:
@@ -125,16 +126,19 @@ TEST_DATABASE_URL='postgres://…' npm test
 ```bash
 npx prisma migrate deploy                             # create the tables
 STORAGE_DRIVER=local node --env-file-if-exists=.env.local scripts/seed-demo.ts   # 30 generated demo photos
-STORAGE_DRIVER=local ADMIN_TOKEN=pick-a-long-local-password npm run dev
+STORAGE_DRIVER=local npx next dev -H localhost   # use localhost, not 127.0.0.1, with Clerk
 # gallery: http://localhost:3000/gallery/demo-mia-jonahs-wedding
 # upload:  http://localhost:3000/admin/upload
 ```
 
 `.data/` holds the local photo files.
 
+**Sign-in and access (Clerk).** People sign in with an emailed code (no passwords).
+- **Admins** (Seigo) are Clerk users with public metadata `{"role": "admin"}`: Clerk dashboard → Users → the user → Metadata → Public. Only admins can open `/admin/upload` and its API; anyone else gets a 404.
+- **Clients:** when Seigo creates an album he enters the client's email(s), and can change them later under "Who can open this album". A client signs in with that email and sees only their own albums. It works before the client has an account: they just sign up with that address. Only verified emails count.
+- Signed-out visitors to `/admin/...` or `/gallery/...` are sent to `/sign-in` and come back afterwards. Someone signed in whose email isn't on the list sees "Gallery not found" (the same as a wrong link, so album links can't be guessed).
+
 **Stopgaps, to replace before real client photos go up: `TODO(gallery)`**
-- **Upload password.** `ADMIN_TOKEN` stands in for Clerk logins.
-- **Gallery access.** Anyone with the link can see a gallery (it is hidden from search engines). Client logins come with Clerk.
 - **Favourites.** Saved in the visitor's browser only, until the database exists.
 - **Download period.** The page says downloads are available for 90 days after the album was created (package terms). Nothing removes them yet.
 

@@ -11,7 +11,7 @@ export const dynamic = 'force-dynamic';
 export const maxDuration = 60; // a 46 MP JPEG takes ~1-3 s; leave headroom
 
 export async function POST(req: Request) {
-  const denied = requireAdmin(req);
+  const denied = await requireAdmin();
   if (denied) return denied;
   const b = (await req.json().catch(() => null)) as Record<string, unknown> | null;
   const album = typeof b?.album === 'string' ? await getAlbumBySlug(b.album) : null;

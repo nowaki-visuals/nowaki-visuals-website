@@ -1,14 +1,15 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
-import { adminEnabled } from '@/lib/admin';
+import { getViewer } from '@/lib/access';
 import Uploader from './Uploader';
 import './page.css';
 
 export const metadata: Metadata = { title: { absolute: 'Upload photos — nowaki visuals' }, robots: { index: false, follow: false } };
 export const dynamic = 'force-dynamic';
 
-export default function UploadPage() {
-  if (!adminEnabled()) notFound();
+// Signed-out visitors are sent to sign-in by proxy.ts; signed-in non-admins get a 404.
+export default async function UploadPage() {
+  if (!(await getViewer())?.admin) notFound();
   return (
     <main className="pg-admin-upload">
       <section className="page-hero wrap">

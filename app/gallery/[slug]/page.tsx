@@ -1,21 +1,23 @@
 import type { Metadata } from 'next';
+import Link from 'next/link';
 import { notFound } from 'next/navigation';
+import { canOpenAlbum, getViewer } from '@/lib/access';
 import { getAlbumWithPhotos } from '@/lib/gallery/repo';
 import { buildGalleryView } from '@/lib/gallery/view';
 import { getStorage, storageDriver } from '@/lib/storage';
 import Gallery from './Gallery';
 import './page.css';
 
-// Private client gallery. Signed photo links are generated per request, so this page is never cached
-// or indexed. TODO(gallery): access control (client login) arrives with Clerk + Neon.
+// Private client gallery: only the album's clients (by verified email) and admins can open it.
+// Signed photo links are generated per request, so this page is never cached or indexed.
 export const dynamic = 'force-dynamic';
 
 type Props = { params: Promise<{ slug: string }> };
 
-export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const data = storageDriver() ? await getAlbumWithPhotos((await params).slug) : null;
+export async function generateMetadata(): Promise<Metadata> {
+  // Generic title: an album's name is only shown to people allowed to open it.
   return {
-    title: { absolute: data ? `${data.album.title} — nowaki visuals` : 'Gallery — nowaki visuals' },
+    title: { absolute: 'Your gallery — nowaki visuals' },
     robots: { index: false, follow: false },
   };
 }
@@ -23,11 +25,32 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function GalleryPage({ params }: Props) {
   if (!storageDriver()) notFound();
   const data = await getAlbumWithPhotos((await params).slug);
-  if (!data) notFound();
+  const viewer = await getViewer();
+  // Same answer for "no such album" and "not yours", so album links can't be guessed.
+  if (!data || !(await canOpenAlbum(viewer, data.album.id))) return <NoAccess emails={viewer?.emails ?? []} />;
   const view = await buildGalleryView(getStorage(), data.album, data.photos);
   return (
     <main className="pg-gallery">
       <Gallery view={view} />
+    </main>
+  );
+}
+
+function NoAccess({ emails }: { emails: string[] }) {
+  return (
+    <main className="pg-gallery">
+      <section className="page-hero wrap" style={{ paddingBottom: 'var(--sec)' }}>
+        <h1 className="h1">Gallery not found</h1>
+        <p className="lede" style={{ maxWidth: 640 }}>
+          This gallery isn’t linked to {emails.length ? <b>{emails.join(', ')}</b> : 'your account'}. Sign in with the email address you gave
+          nowaki visuals, or contact us and we’ll sort it out.
+        </p>
+        <div className="btn-row" style={{ marginTop: 40 }}>
+          <Link className="btn" href="/contact">
+            Contact us
+          </Link>
+        </div>
+      </section>
     </main>
   );
 }

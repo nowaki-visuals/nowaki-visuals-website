@@ -135,3 +135,19 @@ test('move, set cover, delete (cover falls back to the next photo)', { skip: ski
   assert.equal(await repo.deletePhoto(ids[1]), null, 'deleting twice is harmless');
   await storage.delete(removed!.variants.lg.key); // missing file: no error
 });
+
+test('client emails are cleaned', () => {
+  assert.deepEqual(repo.cleanEmails([' Alex@Example.com ', 'alex@example.com', 'not-an-email', 42, 'sam@x.co']), ['alex@example.com', 'sam@x.co']);
+});
+
+test('album clients: only listed emails can open, list can be replaced', { skip: skipWithoutDb }, async () => {
+  const a = await repo.createAlbum({ title: 'Access', date: '2026-12-06', category: 'Wedding', sets: [] });
+  const b = await repo.createAlbum({ title: 'Other', date: '2026-12-06', category: 'Wedding', sets: [] });
+  assert.deepEqual(await repo.setAlbumClients(a.id, ['Alex@Example.com', 'sam@example.com']), ['alex@example.com', 'sam@example.com']);
+  assert.equal(await repo.isAlbumClient(a.id, ['ALEX@example.com']), true, 'case does not matter');
+  assert.equal(await repo.isAlbumClient(b.id, ['alex@example.com']), false, 'only their own album');
+  assert.equal(await repo.isAlbumClient(a.id, []), false);
+  await repo.setAlbumClients(a.id, ['sam@example.com']);
+  assert.equal(await repo.isAlbumClient(a.id, ['alex@example.com']), false, 'removed client loses access');
+  assert.deepEqual((await repo.listAlbums()).find((x) => x.id === a.id)?.clients, ['sam@example.com']);
+});

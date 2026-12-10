@@ -4,15 +4,67 @@ import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import AlbumPhotos from './AlbumPhotos';
 
-type Album = { id: string; slug: string; title: string; date: string; category: string; sets: string[]; photoCount: number };
+type Album = { id: string; slug: string; title: string; date: string; category: string; sets: string[]; photoCount: number; clients: string[] };
 type Status = 'queued' | 'uploading' | 'processing' | 'done' | 'error';
 /** Where a file goes is fixed when it is added, so changing the album/set mid-batch can't redirect it. */
 type Target = { slug: string; title: string; set: string };
 type Item = { uid: number; file: File; target: Target; status: Status; progress: number; error?: string; thumb?: string };
 
-const TOKEN_KEY = 'nowaki_admin_token';
 const PARALLEL = 3;
 const LABEL: Record<Status, string> = { queued: 'Waiting', uploading: 'Uploading', processing: 'Resizing', done: 'Done', error: 'Failed' };
+
+const splitEmails = (s: string) =>
+  s
+    .split(/[\s,;]+/)
+    .map((e) => e.trim())
+    .filter(Boolean);
+
+/** Who can open the album: the client's email(s). They sign in with that address. */
+function AlbumClients({ album, api, onSaved }: { album: Album; api: (path: string, body?: unknown, u?: unknown, method?: 'PATCH' | 'DELETE') => Promise<{ clients: string[] }>; onSaved: () => void }) {
+  const [value, setValue] = useState(album.clients.join(', '));
+  const [state, setState] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle');
+  const [err, setErr] = useState('');
+  const save = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setState('saving');
+    try {
+      const { clients } = await api(`/api/admin/albums/${album.slug}`, { clients: splitEmails(value) }, undefined, 'PATCH');
+      setValue(clients.join(', '));
+      setState('saved');
+      onSaved();
+    } catch (x) {
+      setErr((x as Error).message);
+      setState('error');
+    }
+  };
+  return (
+    <form className="card up-clients" onSubmit={save}>
+      <div className="field">
+        <label htmlFor="cl">Who can open this album</label>
+        <input
+          className="input"
+          id="cl"
+          value={value}
+          onChange={(e) => {
+            setValue(e.target.value);
+            setState('idle');
+          }}
+          placeholder="Client email(s), comma separated"
+          inputMode="email"
+        />
+      </div>
+      <button className="btn light sm" type="submit" disabled={state === 'saving'}>
+        {state === 'saving' ? 'Saving…' : state === 'saved' ? 'Saved' : 'Save'}
+      </button>
+      <p className="muted up-clients-note">
+        {album.clients.length === 0
+          ? 'No one yet: only admins can see this gallery. '
+          : 'They sign in with this email (a code is emailed to them) and see only their own albums. '}
+        {state === 'error' && <span className="up-err">{err}</span>}
+      </p>
+    </form>
+  );
+}
 
 /** PUT a file to a signed link with progress (fetch has no upload progress). */
 function putWithProgress(url: string, file: File, type: string, onProgress: (p: number) => void) {
@@ -28,7 +80,7 @@ function putWithProgress(url: string, file: File, type: string, onProgress: (p: 
 }
 
 export default function Uploader() {
-  const [token, setToken] = useState('');
+  // Sign-in is Clerk's (cookie), so API calls need no password. Only admins reach this page.
   const [authed, setAuthed] = useState(false);
   const [authErr, setAuthErr] = useState('');
   const [albums, setAlbums] = useState<Album[]>([]);
@@ -43,37 +95,33 @@ export default function Uploader() {
 
   const [refresh, setRefresh] = useState(0); // bumps when the album's photos change
   const api = useCallback(
-    async (path: string, body?: unknown, tok = token, method?: 'PATCH' | 'DELETE') => {
+    async (path: string, body?: unknown, _unused?: unknown, method?: 'PATCH' | 'DELETE') => {
       const r = await fetch(path, {
         method: method ?? (body === undefined ? 'GET' : 'POST'),
-        headers: { 'x-admin-token': tok, ...(body === undefined ? {} : { 'Content-Type': 'application/json' }) },
+        headers: body === undefined ? {} : { 'Content-Type': 'application/json' },
         body: body === undefined ? undefined : JSON.stringify(body),
       });
       const out = await r.json().catch(() => ({}));
       if (!r.ok) throw Object.assign(new Error(out.error || `Request failed (${r.status})`), { status: r.status });
       return out;
     },
-    [token],
+    [],
   );
 
   const loadAlbums = useCallback(
-    async (tok: string) => {
-      const { albums } = await api('/api/admin/albums', undefined, tok);
+    async () => {
+      const { albums } = await api('/api/admin/albums');
       setAlbums(albums);
       return albums as Album[];
     },
     [api],
   );
 
-  const signIn = async (tok: string) => {
+  const start = async () => {
     setAuthErr('');
     try {
-      const list = await loadAlbums(tok);
-      setToken(tok);
+      const list = await loadAlbums();
       setAuthed(true);
-      try {
-        sessionStorage.setItem(TOKEN_KEY, tok);
-      } catch {}
       if (list[0]) {
         setSlug((s) => s || list[0].slug);
         setSet((s) => s || list[0].sets[0] || '');
@@ -84,11 +132,7 @@ export default function Uploader() {
   };
 
   useEffect(() => {
-    let saved = '';
-    try {
-      saved = sessionStorage.getItem(TOKEN_KEY) || '';
-    } catch {}
-    if (saved) signIn(saved);
+    start();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -135,11 +179,11 @@ export default function Uploader() {
   const wasBusy = useRef(false);
   useEffect(() => {
     if (wasBusy.current && !busy && authed) {
-      loadAlbums(token).catch(() => {});
+      loadAlbums().catch(() => {});
       setRefresh((n) => n + 1);
     }
     wasBusy.current = busy;
-  }, [busy, authed, loadAlbums, token]);
+  }, [busy, authed, loadAlbums]);
 
   const addFiles = (files: FileList | File[]) => {
     if (!album) return;
@@ -161,8 +205,9 @@ export default function Uploader() {
           .split(',')
           .map((s) => s.trim())
           .filter(Boolean),
+        clients: splitEmails(String(fd.get('clients') || '')),
       });
-      await loadAlbums(token);
+      await loadAlbums();
       setSlug(a.slug);
       setSet(a.sets[0]);
       setCreating(false);
@@ -173,22 +218,18 @@ export default function Uploader() {
 
   if (!authed) {
     return (
-      <form
-        className="card up-auth rv"
-        onSubmit={(e) => {
-          e.preventDefault();
-          signIn(String(new FormData(e.currentTarget).get('token') || ''));
-        }}
-      >
-        <div className="field">
-          <label htmlFor="tok">Admin password</label>
-          <input className="input" id="tok" name="token" type="password" autoComplete="current-password" required />
-        </div>
-        <button className="btn light" type="submit">
-          Continue <i className="bx bx-right-arrow-alt" style={{ fontSize: 20 }}></i>
-        </button>
-        {authErr && <p className="up-err">{authErr}</p>}
-      </form>
+      <div className="card up-auth rv">
+        {authErr ? (
+          <>
+            <p className="up-err">{authErr}</p>
+            <button className="btn light" type="button" onClick={start}>
+              Try again
+            </button>
+          </>
+        ) : (
+          <p className="muted">Loading albums…</p>
+        )}
+      </div>
     );
   }
 
@@ -267,6 +308,10 @@ export default function Uploader() {
           <div className="field">
             <label htmlFor="sets">Sets (comma separated)</label>
             <input className="input" id="sets" name="sets" placeholder="Ceremony, Portraits, Reception" />
+          </div>
+          <div className="field">
+            <label htmlFor="clients">Client email(s), comma separated</label>
+            <input className="input" id="clients" name="clients" type="text" inputMode="email" placeholder="alex@example.com, sam@example.com" />
           </div>
           <div className="up-new-foot">
             {createErr && <p className="up-err">{createErr}</p>}
@@ -372,7 +417,9 @@ export default function Uploader() {
         </div>
       )}
 
-      {album && <AlbumPhotos slug={album.slug} api={api} refresh={refresh} onChange={() => loadAlbums(token).catch(() => {})} />}
+      {album && <AlbumClients key={album.slug} album={album} api={api} onSaved={() => loadAlbums().catch(() => {})} />}
+
+      {album && <AlbumPhotos slug={album.slug} api={api} refresh={refresh} onChange={() => loadAlbums().catch(() => {})} />}
     </div>
   );
 }

@@ -39,12 +39,12 @@ export function photoOrder(a: Photo, b: Photo) {
   return a.filename.localeCompare(b.filename, 'en', { numeric: true }) || a.createdAt.localeCompare(b.createdAt);
 }
 
-export async function listAlbums(): Promise<(Album & { photoCount: number })[]> {
+export async function listAlbums(): Promise<(Album & { photoCount: number; clients: string[] })[]> {
   const rows = await db().album.findMany({
-    include: { _count: { select: { photos: true } } },
+    include: { _count: { select: { photos: true } }, clients: { select: { email: true }, orderBy: { createdAt: 'asc' } } },
     orderBy: [{ date: 'desc' }, { createdAt: 'desc' }],
   });
-  return rows.map(({ _count, ...r }) => ({ ...toAlbum(r), photoCount: _count.photos }));
+  return rows.map(({ _count, clients, ...r }) => ({ ...toAlbum(r), photoCount: _count.photos, clients: clients.map((c) => c.email) }));
 }
 
 export async function getAlbumBySlug(slug: string): Promise<Album | null> {
@@ -157,4 +157,34 @@ export async function deletePhoto(id: string): Promise<Photo | null> {
     }
     return toPhoto(r);
   });
+}
+
+// ── Client access ────────────────────────────────────────────────────────────
+
+/** Lowercase, trim, drop anything that isn't an email address, remove duplicates. */
+export function cleanEmails(list: unknown[]): string[] {
+  const ok = list
+    .map((e) => (typeof e === 'string' ? e.trim().toLowerCase() : ''))
+    .filter((e) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e) && e.length <= 254);
+  return [...new Set(ok)];
+}
+
+export async function getAlbumClients(albumId: string): Promise<string[]> {
+  const rows = await db().albumClient.findMany({ where: { albumId }, orderBy: { createdAt: 'asc' }, select: { email: true } });
+  return rows.map((r) => r.email);
+}
+
+/** Replace the album's client list. */
+export async function setAlbumClients(albumId: string, emails: string[]): Promise<string[]> {
+  const list = cleanEmails(emails);
+  await db().$transaction([
+    db().albumClient.deleteMany({ where: { albumId, email: { notIn: list } } }),
+    db().albumClient.createMany({ data: list.map((email) => ({ albumId, email })), skipDuplicates: true }),
+  ]);
+  return getAlbumClients(albumId);
+}
+
+export async function isAlbumClient(albumId: string, emails: string[]): Promise<boolean> {
+  if (!emails.length) return false;
+  return (await db().albumClient.count({ where: { albumId, email: { in: emails.map((e) => e.toLowerCase()) } } })) > 0;
 }

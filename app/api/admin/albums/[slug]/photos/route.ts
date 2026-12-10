@@ -5,8 +5,8 @@ import { getStorage } from '@/lib/storage';
 
 export const dynamic = 'force-dynamic';
 
-export async function GET(req: Request, ctx: { params: Promise<{ slug: string }> }) {
-  const denied = requireAdmin(req);
+export async function GET(_req: Request, ctx: { params: Promise<{ slug: string }> }) {
+  const denied = await requireAdmin();
   if (denied) return denied;
   const data = await getAlbumWithPhotos((await ctx.params).slug);
   if (!data) return Response.json({ error: 'Album not found.' }, { status: 404 });
