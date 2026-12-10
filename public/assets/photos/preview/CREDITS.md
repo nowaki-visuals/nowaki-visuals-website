@@ -1,8 +1,8 @@
 # Preview photos: NOT nowaki visuals' work
 
-Temporary stock photos so the design can be reviewed with real-looking images (branch `photo-preview`).
-All are **CC0 (public domain)**, found through Openverse. They must be replaced with Seigo's own photos
-before anything here goes live: a photography business can't show other people's photos as its portfolio.
+Temporary stock photos standing in for Seigo's work. All are **CC0 (public domain)**, found through
+Openverse. Live as a stand-in from 2026-12-10 (Eeva's decision); to be replaced with Seigo's own photos,
+planned for 2026-12-11: a photography business shouldn't show other people's photos as its portfolio for long.
 Slots are defined in `lib/preview-photos.ts`.
 
 | File | Source | Title |

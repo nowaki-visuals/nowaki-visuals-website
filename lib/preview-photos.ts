@@ -1,6 +1,6 @@
-// PREVIEW ONLY: free stock photos (CC0, StockSnap / rawpixel via Openverse) so the design can be
-// reviewed with real-looking images. They are NOT nowaki visuals' work and must not go live.
-// Replace each with Seigo's photos (public/assets/photos/) before this branch is merged.
+// STAND-IN: free stock photos (CC0, StockSnap / rawpixel via Openverse). They are NOT nowaki
+// visuals' work. Live on the site as a stand-in from 2026-12-10 (Eeva's decision) until Seigo's own
+// photos (public/assets/photos/) replace each slot, planned for 2026-12-11.
 // Sources: public/assets/photos/preview/CREDITS.md
 // TODO(photos): swap for Seigo's photos.
 
