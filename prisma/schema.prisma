@@ -1,0 +1,79 @@
+// Database schema for client galleries. Postgres on Neon (AWS Sydney).
+// After changing this file: `npx prisma migrate dev --name <what-changed>` (needs DIRECT_URL).
+
+generator client {
+  provider               = "prisma-client"
+  output                 = "../lib/generated/prisma"
+  moduleFormat           = "esm"
+  importFileExtension    = "ts"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model Album {
+  /// Short random id (lib/gallery/types.ts newId), also used in storage keys
+  id           String        @id
+  slug         String        @unique
+  title        String
+  /// Event date
+  date         DateTime      @db.Date
+  /// e.g. Wedding, Corporate, Sport
+  category     String
+  /// Photo sets in display order, e.g. {Ceremony,Portraits,Reception}
+  sets         String[]
+  /// Not a foreign key: lib/gallery/repo.ts picks a new cover when the cover photo is deleted
+  coverPhotoId String?
+  createdAt    DateTime      @default(now())
+  photos       Photo[]
+  clients      AlbumClient[]
+  favourites   Favourite[]
+}
+
+model Photo {
+  id         String      @id
+  albumId    String
+  album      Album       @relation(fields: [albumId], references: [id], onDelete: Cascade)
+  set        String
+  /// Original filename as uploaded (download names and ordering)
+  filename   String
+  width      Int
+  height     Int
+  /// { key, bytes, contentType }
+  original   Json
+  /// { sm, md, lg, dl: { key, width, height, bytes, contentType } }
+  variants   Json
+  blur       String
+  createdAt  DateTime    @default(now())
+  favourites Favourite[]
+
+  @@index([albumId])
+}
+
+/// Who may open an album. Seigo enters the client's email when creating the album;
+/// the client signs in with that email (Clerk) and gets access. Works before the client has an account.
+model AlbumClient {
+  albumId   String
+  album     Album    @relation(fields: [albumId], references: [id], onDelete: Cascade)
+  /// Stored lowercase
+  email     String
+  createdAt DateTime @default(now())
+
+  @@id([albumId, email])
+  @@index([email])
+}
+
+/// A client's favourite photo, synced across their devices.
+model Favourite {
+  /// Clerk user id
+  userId    String
+  photoId   String
+  photo     Photo    @relation(fields: [photoId], references: [id], onDelete: Cascade)
+  albumId   String
+  album     Album    @relation(fields: [albumId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@id([userId, photoId])
+  @@index([userId, albumId])
+}

@@ -1,45 +1,38 @@
-// Interim photo index: one JSON file at .data/gallery.json.
-// STOPGAP until the Neon Postgres + Prisma database exists. It only works on a machine with a
-// persistent disk (local development), not on Vercel. The function signatures are what the
-// database version will implement, so the routes and pages won't need to change.
-import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
-import path from 'node:path';
+// Photo index: albums, photos and who may open them, in Postgres (Neon) via Prisma.
+// Routes and pages only use the functions below, so the storage behind them can change freely.
+import { db } from '../db.ts';
+import { Prisma } from '../generated/prisma/client.ts';
+import type { Album as AlbumRow, Photo as PhotoRow } from '../generated/prisma/client.ts';
 import { newId, slugify, type Album, type Photo } from './types.ts';
 
-type Db = { albums: Album[]; photos: Photo[] };
+const ymd = (d: Date) => d.toISOString().slice(0, 10);
 
-function dbPath() {
-  return path.resolve(process.env.DATA_DIR || '.data', 'gallery.json');
+function toAlbum(r: AlbumRow): Album {
+  return {
+    id: r.id,
+    slug: r.slug,
+    title: r.title,
+    date: ymd(r.date),
+    category: r.category,
+    sets: r.sets,
+    ...(r.coverPhotoId ? { coverPhotoId: r.coverPhotoId } : {}),
+    createdAt: r.createdAt.toISOString(),
+  };
 }
 
-async function load(): Promise<Db> {
-  try {
-    return JSON.parse(await readFile(dbPath(), 'utf8'));
-  } catch (e) {
-    if ((e as NodeJS.ErrnoException).code === 'ENOENT') return { albums: [], photos: [] };
-    throw e;
-  }
-}
-
-async function save(db: Db) {
-  const p = dbPath();
-  await mkdir(path.dirname(p), { recursive: true });
-  const tmp = `${p}.${process.pid}.${Date.now()}.tmp`;
-  await writeFile(tmp, JSON.stringify(db, null, 1));
-  await rename(tmp, p); // atomic: readers never see a half-written file
-}
-
-// Uploads complete in parallel; serialise read-modify-write so no photo is lost.
-let queue: Promise<unknown> = Promise.resolve();
-function mutate<T>(fn: (db: Db) => T | Promise<T>): Promise<T> {
-  const run = queue.then(async () => {
-    const db = await load();
-    const out = await fn(db);
-    await save(db);
-    return out;
-  });
-  queue = run.catch(() => {});
-  return run;
+function toPhoto(r: PhotoRow): Photo {
+  return {
+    id: r.id,
+    albumId: r.albumId,
+    set: r.set,
+    filename: r.filename,
+    width: r.width,
+    height: r.height,
+    original: r.original as Photo['original'],
+    variants: r.variants as Photo['variants'],
+    blur: r.blur,
+    createdAt: r.createdAt.toISOString(),
+  };
 }
 
 export function photoOrder(a: Photo, b: Photo) {
@@ -47,78 +40,102 @@ export function photoOrder(a: Photo, b: Photo) {
 }
 
 export async function listAlbums(): Promise<(Album & { photoCount: number })[]> {
-  const db = await load();
-  return db.albums
-    .map((a) => ({ ...a, photoCount: db.photos.filter((p) => p.albumId === a.id).length }))
-    .sort((a, b) => b.date.localeCompare(a.date));
+  const rows = await db().album.findMany({
+    include: { _count: { select: { photos: true } } },
+    orderBy: [{ date: 'desc' }, { createdAt: 'desc' }],
+  });
+  return rows.map(({ _count, ...r }) => ({ ...toAlbum(r), photoCount: _count.photos }));
 }
 
 export async function getAlbumBySlug(slug: string): Promise<Album | null> {
-  return (await load()).albums.find((a) => a.slug === slug) ?? null;
+  const r = await db().album.findUnique({ where: { slug } });
+  return r ? toAlbum(r) : null;
 }
 
 export async function getAlbumWithPhotos(slug: string): Promise<{ album: Album; photos: Photo[] } | null> {
-  const db = await load();
-  const album = db.albums.find((a) => a.slug === slug);
-  if (!album) return null;
-  return { album, photos: db.photos.filter((p) => p.albumId === album.id).sort(photoOrder) };
+  const r = await db().album.findUnique({ where: { slug }, include: { photos: true } });
+  if (!r) return null;
+  const { photos, ...album } = r;
+  return { album: toAlbum(album), photos: photos.map(toPhoto).sort(photoOrder) };
 }
 
+const isUniqueViolation = (e: unknown) => e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002';
+
 export async function createAlbum(input: { title: string; date: string; category: string; sets: string[] }): Promise<Album> {
-  return mutate((db) => {
-    const base = slugify(input.title);
+  const base = slugify(input.title);
+  // Two albums created at the same moment can pick the same slug; the unique index catches it, so try again.
+  for (let attempt = 0; ; attempt++) {
+    const taken = new Set(
+      (await db().album.findMany({ where: { slug: { startsWith: base } }, select: { slug: true } })).map((a) => a.slug),
+    );
     let slug = base;
-    for (let n = 2; db.albums.some((a) => a.slug === slug); n++) slug = `${base}-${n}`;
-    const album: Album = {
-      id: newId(),
-      slug,
-      title: input.title,
-      date: input.date,
-      category: input.category,
-      sets: input.sets.length ? input.sets : ['Highlights'],
-      createdAt: new Date().toISOString(),
-    };
-    db.albums.push(album);
-    return album;
-  });
+    for (let n = 2; taken.has(slug); n++) slug = `${base}-${n}`;
+    try {
+      const r = await db().album.create({
+        data: {
+          id: newId(),
+          slug,
+          title: input.title,
+          date: new Date(`${input.date}T00:00:00Z`),
+          category: input.category,
+          sets: input.sets.length ? input.sets : ['Highlights'],
+        },
+      });
+      return toAlbum(r);
+    } catch (e) {
+      if (!isUniqueViolation(e) || attempt >= 4) throw e;
+    }
+  }
 }
 
 export async function addPhoto(photo: Photo): Promise<Photo> {
-  return mutate((db) => {
-    const album = db.albums.find((a) => a.id === photo.albumId);
-    if (!album) throw new Error('Album not found');
-    db.photos = db.photos.filter((p) => p.id !== photo.id); // re-processing replaces the record
-    db.photos.push(photo);
-    if (!album.sets.includes(photo.set)) album.sets.push(photo.set);
-    if (!album.coverPhotoId) album.coverPhotoId = photo.id;
-    return photo;
-  });
+  const data = {
+    albumId: photo.albumId,
+    set: photo.set,
+    filename: photo.filename,
+    width: photo.width,
+    height: photo.height,
+    original: photo.original,
+    variants: photo.variants,
+    blur: photo.blur,
+    createdAt: new Date(photo.createdAt),
+  };
+  try {
+    // One batch transaction (not an interactive one): many uploads finish at once, and this holds
+    // a connection only for the three statements.
+    const [r] = await db().$transaction([
+      // Re-processing replaces the record.
+      db().photo.upsert({ where: { id: photo.id }, create: { id: photo.id, ...data }, update: data }),
+      // Single-statement updates, so parallel uploads can't overwrite each other's set or cover.
+      db().$executeRaw`UPDATE "Album" SET "sets" = array_append("sets", ${photo.set})
+        WHERE "id" = ${photo.albumId} AND NOT (${photo.set} = ANY("sets"))`,
+      db().$executeRaw`UPDATE "Album" SET "coverPhotoId" = ${photo.id}
+        WHERE "id" = ${photo.albumId} AND "coverPhotoId" IS NULL`,
+    ]);
+    return toPhoto(r);
+  } catch (e) {
+    if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2003') throw new Error('Album not found');
+    throw e;
+  }
 }
 
 export async function getPhoto(id: string): Promise<Photo | null> {
-  return (await load()).photos.find((p) => p.id === id) ?? null;
+  const r = await db().photo.findUnique({ where: { id } });
+  return r ? toPhoto(r) : null;
 }
 
 /** Move a photo to another set of its album. */
 export async function movePhoto(id: string, set: string): Promise<Photo> {
-  return mutate((db) => {
-    const photo = db.photos.find((p) => p.id === id);
-    if (!photo) throw new Error('Photo not found');
-    const album = db.albums.find((a) => a.id === photo.albumId)!;
-    if (!album.sets.includes(set)) throw new Error('Unknown set');
-    photo.set = set;
-    return photo;
-  });
+  const r = await db().photo.findUnique({ where: { id }, include: { album: { select: { sets: true } } } });
+  if (!r) throw new Error('Photo not found');
+  if (!r.album.sets.includes(set)) throw new Error('Unknown set');
+  return toPhoto(await db().photo.update({ where: { id }, data: { set } }));
 }
 
 export async function setCover(id: string): Promise<Album> {
-  return mutate((db) => {
-    const photo = db.photos.find((p) => p.id === id);
-    if (!photo) throw new Error('Photo not found');
-    const album = db.albums.find((a) => a.id === photo.albumId)!;
-    album.coverPhotoId = photo.id;
-    return album;
-  });
+  const photo = await db().photo.findUnique({ where: { id }, select: { albumId: true } });
+  if (!photo) throw new Error('Photo not found');
+  return toAlbum(await db().album.update({ where: { id: photo.albumId }, data: { coverPhotoId: id } }));
 }
 
 /**
@@ -126,14 +143,18 @@ export async function setCover(id: string): Promise<Album> {
  * If it was the cover, the album's first remaining photo becomes the cover.
  */
 export async function deletePhoto(id: string): Promise<Photo | null> {
-  return mutate((db) => {
-    const photo = db.photos.find((p) => p.id === id);
-    if (!photo) return null;
-    db.photos = db.photos.filter((p) => p.id !== id);
-    const album = db.albums.find((a) => a.id === photo.albumId);
-    if (album && album.coverPhotoId === id) {
-      album.coverPhotoId = db.photos.filter((p) => p.albumId === album.id).sort(photoOrder)[0]?.id;
+  return db().$transaction(async (tx) => {
+    const r = await tx.photo.findUnique({ where: { id } });
+    if (!r) return null;
+    await tx.photo.delete({ where: { id } });
+    const album = await tx.album.findUnique({ where: { id: r.albumId }, select: { coverPhotoId: true } });
+    if (album?.coverPhotoId === id) {
+      const rest = await tx.photo.findMany({ where: { albumId: r.albumId }, select: { id: true, filename: true, createdAt: true } });
+      const first = rest
+        .map((p) => ({ ...p, createdAt: p.createdAt.toISOString() }))
+        .sort((a, b) => photoOrder(a as Photo, b as Photo))[0];
+      await tx.album.update({ where: { id: r.albumId }, data: { coverPhotoId: first?.id ?? null } });
     }
-    return photo;
+    return toPhoto(r);
   });
 }

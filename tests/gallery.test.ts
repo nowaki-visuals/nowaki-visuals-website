@@ -5,8 +5,11 @@ import os from 'node:os';
 import path from 'node:path';
 import sharp from 'sharp';
 
+import { skipWithoutDb, useTestDatabase } from './helpers/db.ts';
+
 const dir = await mkdtemp(path.join(os.tmpdir(), 'nowaki-gallery-'));
-process.env.DATA_DIR = dir;
+process.env.DATA_DIR = dir; // local photo storage
+const disconnect = await useTestDatabase();
 
 const { slugify, keys, newId } = await import('../lib/gallery/types.ts');
 const repo = await import('../lib/gallery/repo.ts');
@@ -14,7 +17,10 @@ const { ingestPhoto, IngestError } = await import('../lib/gallery/ingest.ts');
 const { createLocalStorage } = await import('../lib/storage/local.ts');
 const { buildGalleryView } = await import('../lib/gallery/view.ts');
 
-test.after(() => rm(dir, { recursive: true, force: true }));
+test.after(async () => {
+  await disconnect();
+  await rm(dir, { recursive: true, force: true });
+});
 
 test('slugify', () => {
   assert.equal(slugify('Mia & Jonah’s Wedding'), 'mia-jonahs-wedding');
@@ -22,7 +28,7 @@ test('slugify', () => {
   assert.equal(slugify('!!!'), 'album');
 });
 
-test('albums get unique slugs and a default set', async () => {
+test('albums get unique slugs and a default set', { skip: skipWithoutDb }, async () => {
   const a = await repo.createAlbum({ title: 'Launch Night', date: '2026-12-01', category: 'Corporate', sets: [] });
   const b = await repo.createAlbum({ title: 'Launch Night', date: '2026-12-02', category: 'Corporate', sets: ['Stage'] });
   assert.equal(a.slug, 'launch-night');
@@ -31,7 +37,7 @@ test('albums get unique slugs and a default set', async () => {
   assert.equal((await repo.getAlbumBySlug('launch-night-2'))?.id, b.id);
 });
 
-test('parallel uploads: no photo record is lost', async () => {
+test('parallel uploads: no photo record is lost', { skip: skipWithoutDb }, async () => {
   const album = await repo.createAlbum({ title: 'Parallel', date: '2026-12-03', category: 'Sport', sets: ['A'] });
   const v = { key: 'k', width: 1, height: 1, bytes: 1, contentType: 'image/webp' };
   await Promise.all(
@@ -58,7 +64,7 @@ test('parallel uploads: no photo record is lost', async () => {
   assert.ok(got?.album.coverPhotoId);
 });
 
-test('ingest: original in storage → variants + record → gallery view with signed links', async () => {
+test('ingest: original in storage → variants + record → gallery view with signed links', { skip: skipWithoutDb }, async () => {
   const storage = createLocalStorage();
   const album = await repo.createAlbum({ title: 'Ingest', date: '2026-12-04', category: 'Wedding', sets: ['Ceremony'] });
   const photoId = newId();
@@ -83,14 +89,14 @@ test('ingest: original in storage → variants + record → gallery view with si
   assert.match(view.availableUntil, /^\d{4}-\d{2}-\d{2}$/);
 });
 
-test('ingest refuses missing uploads and unsupported types', async () => {
+test('ingest refuses missing uploads and unsupported types', { skip: skipWithoutDb }, async () => {
   const storage = createLocalStorage();
   const album = (await repo.getAlbumBySlug('ingest'))!;
   await assert.rejects(ingestPhoto(storage, { album, photoId: newId(), contentType: 'image/jpeg', filename: 'x.jpg', set: '' }), IngestError);
   await assert.rejects(ingestPhoto(storage, { album, photoId: newId(), contentType: 'image/gif', filename: 'x.gif', set: '' }), IngestError);
 });
 
-test('rejected uploads are removed from storage', async () => {
+test('rejected uploads are removed from storage', { skip: skipWithoutDb }, async () => {
   const storage = createLocalStorage();
   const album = (await repo.getAlbumBySlug('ingest'))!;
   const photoId = newId();
@@ -100,7 +106,7 @@ test('rejected uploads are removed from storage', async () => {
   assert.equal(await storage.head(key), null);
 });
 
-test('move, set cover, delete (cover falls back to the next photo)', async () => {
+test('move, set cover, delete (cover falls back to the next photo)', { skip: skipWithoutDb }, async () => {
   const storage = createLocalStorage();
   const album = await repo.createAlbum({ title: 'Manage', date: '2026-12-05', category: 'Wedding', sets: ['Ceremony', 'Reception'] });
   const jpg = await sharp({ create: { width: 800, height: 600, channels: 3, background: '#789' } }).jpeg().toBuffer();

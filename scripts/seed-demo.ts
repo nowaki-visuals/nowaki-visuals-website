@@ -1,13 +1,16 @@
 // Creates a demo client gallery with generated placeholder "photos", run through the real pipeline
-// (store original → sharp → variants → photo index). For local development and design review only.
+// (store original → sharp → variants → database). For local development and design review only.
 //
-//   STORAGE_DRIVER=local node scripts/seed-demo.ts
+//   STORAGE_DRIVER=local node --env-file-if-exists=.env.local scripts/seed-demo.ts
 //   → open http://localhost:3000/gallery/demo-mia-jonahs-wedding
+//
+// The album goes into the database DATABASE_URL points at (from .env.local).
 //
 // Two of the generated photos double as pipeline checks: one is stored sideways with an EXIF
 // rotation tag (it must display upright), one carries GPS + camera EXIF (it must be stripped).
 import sharp from 'sharp';
 import { ingestPhoto } from '../lib/gallery/ingest.ts';
+import { db } from '../lib/db.ts';
 import { createAlbum, getAlbumBySlug } from '../lib/gallery/repo.ts';
 import { keys, newId, slugify } from '../lib/gallery/types.ts';
 import { getStorage, storageDriver } from '../lib/storage/index.ts';
@@ -57,7 +60,7 @@ function scene(w: number, h: number, seed: number) {
 const storage = getStorage();
 let album = await getAlbumBySlug(slugify(TITLE));
 if (album) {
-  console.log(`Album already exists: /gallery/${album.slug} (delete .data/ to start over)`);
+  console.log(`Album already exists: /gallery/${album.slug} (delete it from the admin page, or reset the database, to start over)`);
   process.exit(0);
 }
 album = await createAlbum({ title: TITLE, date: '2026-11-14', category: 'Wedding', sets: SETS });
@@ -93,3 +96,4 @@ for (const [si, set] of SETS.entries()) {
   }
 }
 console.log(`\nDone: http://localhost:3000/gallery/${album.slug}`);
+await db().$disconnect();

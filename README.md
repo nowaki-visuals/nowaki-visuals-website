@@ -37,7 +37,8 @@ The contact form needs `RESEND_API_KEY` to actually send. Without it, the form s
 | `app/api/admin/` | Admin API: create albums, sign uploads, process finished uploads, list / move / set cover / delete photos |
 | `lib/images/process.ts` | **sharp**: rotation, sRGB, metadata removal, the four web sizes, blur preview |
 | `lib/storage/` | Photo storage: Wasabi (`s3.ts`) or a local folder for development (`local.ts`) |
-| `lib/gallery/` | Albums and photos: types, interim JSON index, upload processing, what the page receives |
+| `lib/gallery/` | Albums and photos: types, database functions (`repo.ts`), upload processing, what the page receives |
+| `lib/db.ts`, `prisma/` | Database connection (Neon Postgres via Prisma), schema and migrations |
 | `scripts/seed-demo.ts` | Builds a demo gallery locally through the real pipeline |
 | `next.config.ts` | Permanent redirects from the old `*.html` URLs |
 | `vercel.json` | Tells Vercel this is a Next.js project |
@@ -82,10 +83,12 @@ It also makes a ~20 px blurred preview, which is shown while the photo loads. Th
 
 **Managing an album.** Under the upload area, "In this album" lists every photo. From there Seigo can make a photo the cover (the large photo at the top of the gallery), move it to another set, or delete it; deleting also removes its files from storage. Every change is live straight away, and there is no save step. If the cover is deleted, the album's first photo becomes the cover.
 
-**Environment variables** (Vercel → Settings → Environment Variables; never commit them):
+**Environment variables** (Vercel → Settings → Environment Variables; never commit them). `.env.example` lists every name; copy it to `.env.local` for local development and fill in the values yourself.
 
 | Variable | Value |
 |----------|-------|
+| `DATABASE_URL` | Neon connection string, **pooled** (host contains `-pooler`). Neon → Connect. |
+| `DIRECT_URL` | Neon connection string with pooling off. Only used to apply migrations. |
 | `S3_BUCKET` | Wasabi bucket name, e.g. `nowaki-galleries`. Keep it private (no public access). |
 | `S3_REGION` | e.g. `ap-southeast-2` (Wasabi Sydney) |
 | `S3_ENDPOINT` | e.g. `https://s3.ap-southeast-2.wasabisys.com` |
@@ -108,19 +111,28 @@ It also makes a ~20 px blurred preview, which is shown while the photo loads. Th
 </CORSConfiguration>
 ```
 
-**Try it locally** without a Wasabi account:
+**Database.** Albums, photos and (soon) client access live in Postgres on Neon (AWS Sydney); Vercel functions run in Sydney too (`vercel.json` → `syd1`). The schema is `prisma/schema.prisma`. After changing it, run `npx prisma migrate dev --name <what-changed>` to create a migration in `prisma/migrations/`, and commit it. `npm run db:migrate` applies migrations to the database in `DIRECT_URL`. Run it against production before deploying code that needs a new migration. The Prisma client is generated into `lib/generated/` (not committed) on `npm install` and `npm run build`.
+
+**Tests.** `npm test` runs everything; the database tests are skipped unless `TEST_DATABASE_URL` points at a throwaway Postgres on this machine (it is wiped each run):
 
 ```bash
-STORAGE_DRIVER=local node scripts/seed-demo.ts       # 30 generated demo photos
+npx prisma dev --name nowaki-test --detach            # prints a postgres://localhost:… URL
+TEST_DATABASE_URL='postgres://…' npm test
+```
+
+**Try it locally** without a Wasabi account (needs `DATABASE_URL` in `.env.local`):
+
+```bash
+npx prisma migrate deploy                             # create the tables
+STORAGE_DRIVER=local node --env-file-if-exists=.env.local scripts/seed-demo.ts   # 30 generated demo photos
 STORAGE_DRIVER=local ADMIN_TOKEN=pick-a-long-local-password npm run dev
 # gallery: http://localhost:3000/gallery/demo-mia-jonahs-wedding
 # upload:  http://localhost:3000/admin/upload
 ```
 
-Delete `.data/` to start over.
+`.data/` holds the local photo files.
 
 **Stopgaps, to replace before real client photos go up: `TODO(gallery)`**
-- **Photo index.** Albums and photos are recorded in `.data/gallery.json`. That only works on a machine with a disk that persists, so not on Vercel. It gets replaced by the Neon Postgres database (same functions in `lib/gallery/repo.ts`).
 - **Upload password.** `ADMIN_TOKEN` stands in for Clerk logins.
 - **Gallery access.** Anyone with the link can see a gallery (it is hidden from search engines). Client logins come with Clerk.
 - **Favourites.** Saved in the visitor's browser only, until the database exists.
