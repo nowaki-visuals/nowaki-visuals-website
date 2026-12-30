@@ -8,26 +8,13 @@ export const metadata = pageMeta('News', 'Notices from nowaki visuals — closur
 });
 
 // Edit notices here, newest first. cat = closure | pricing | update. The weekday is worked out from the date.
-// TODO(content): sample notices, replace with real ones.
 const NOTICES: Notice[] = [
   {
-    date: '2026-11-20',
-    cat: 'closure',
-    title: 'Holiday closure: 24 Dec – 5 Jan',
-    body: 'Enquiries received during this period will be answered from 6 January.',
-    isNew: true,
-  },
-  {
-    date: '2026-11-01',
-    cat: 'pricing',
-    title: 'New packages: Event Essentials & Event Story',
-    body: 'Two fixed-price packages for corporate events, with 15 preview photos by the next business day. Existing quotes remain valid for 3 months from issue.',
-  },
-  {
-    date: '2026-10-15',
+    date: '2026-12-08',
     cat: 'update',
-    title: 'Now booking 2027 events',
-    body: 'Enquiries for 2027 dates are now open.',
+    title: 'Our new website is live',
+    body: 'Browse our packages and recent work, and send an enquiry straight from the Contact page.',
+    isNew: true,
   },
 ];
 
@@ -45,9 +32,6 @@ export default function News() {
 
         <section className="wrap" data-screen-label="02 Notices" style={{ paddingBottom: 'var(--sec)' }}>
           <NewsList notices={NOTICES} />
-          <p className="fine" style={{ marginTop: 24 }}>
-            Sample notices — replace with your own.
-          </p>
         </section>
       </main>
       <Cta />

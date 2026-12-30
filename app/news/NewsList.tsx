@@ -37,13 +37,16 @@ export default function NewsList({ notices }: { notices: Notice[] }) {
 
   return (
     <>
+      {/* Only offer filters when there's more than one kind of notice to filter between. */}
+      {new Set(notices.map((n) => n.cat)).size > 1 && (
       <div className="filters rv">
-        {FILTERS.map(([f, label]) => (
+        {FILTERS.filter(([f]) => f === 'all' || notices.some((n) => n.cat === f)).map(([f, label]) => (
           <button key={f} className={filter === f ? 'on' : ''} onClick={() => setFilter(f)}>
             {label}
           </button>
         ))}
       </div>
+      )}
       <ul className="news rv">
         {notices.map((n, i) => (
           <li

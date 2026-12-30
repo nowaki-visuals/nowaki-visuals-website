@@ -3,6 +3,7 @@ import Cta from '@/components/Cta';
 import Packages from '@/components/Packages';
 import Slider from '@/components/Slider';
 import { HERO_PHOTOS, PREVIEW } from '@/lib/preview-photos';
+import { REVIEWS } from '@/lib/reviews';
 import { pageMeta } from '@/lib/site';
 import Testimonials from './Testimonials';
 import './page.css';
@@ -211,9 +212,13 @@ export default function Home() {
                 <b>06</b>
               </div>
               <h2 className="h1" style={{ marginBottom: 30 }}>
-                Testimonials
+                {REVIEWS.length ? 'Client reviews' : 'What you can count on'}
               </h2>
-              <p className="lede">Let’s see what our clients have to say about us.</p>
+              <p className="lede">
+                {REVIEWS.length
+                  ? 'Selected reviews from our clients on Google.'
+                  : 'What every event booked with nowaki visuals includes.'}
+              </p>
             </div>
             <div className="ph testi-img rv d1" data-label="client photo">
               <img src={PREVIEW.client.src} alt={PREVIEW.client.alt} loading="lazy" decoding="async" />
