@@ -21,7 +21,7 @@ The contact form needs `RESEND_API_KEY` to actually send. Without it, the form s
 
 | Path | What |
 |------|------|
-| `app/layout.tsx` | Shell for every page: fonts, icon font, nav, footer |
+| `app/layout.tsx` | Shell for every page: fonts, icon font, nav, footer, default metadata, business JSON-LD |
 | `app/site.css` | Design tokens (colours, sizes) and all shared styles |
 | `app/page.tsx` | Home |
 | `app/<page>/page.tsx` | About, Services, Album, Album detail, Q&A, News, Contact |
@@ -36,6 +36,20 @@ The contact form needs `RESEND_API_KEY` to actually send. Without it, the form s
 | `vercel.json` | Tells Vercel this is a Next.js project |
 
 Old links such as `/contact.html?package=event-story` redirect (308) to `/contact?package=event-story`.
+
+## Search and sharing
+
+| What | Where |
+|------|-------|
+| Icon font (boxicons 2.1.4), served from this site instead of unpkg.com, so no third party sees visitors | `public/vendor/boxicons-2.1.4/` (linked in `app/layout.tsx`) |
+| Browser-tab and home-screen icons, made from the logo mark | `app/favicon.ico`, `app/icon.png`, `app/apple-icon.png` |
+| Sitemap (public pages) at `/sitemap.xml`. Add new public pages to its list | `app/sitemap.ts` |
+| `/robots.txt`: allows public pages, blocks `/api/`, `/admin`, `/gallery`, `/sign-in`, `/sign-up` | `app/robots.ts` |
+| Share preview image (1200×630, generated at build time, no photos) used by every page | `app/opengraph-image.tsx` (fonts in `lib/og/`) |
+| Title, description, canonical URL, Open Graph and Twitter tags per page | `pageMeta()` in `lib/site.ts`; pass `{ path: '/page' }` |
+| Business details for search engines (schema.org JSON-LD, no street address) | `app/layout.tsx` |
+| 404 page, with nav and footer | `app/not-found.tsx` |
+| Privacy policy (**draft**, to be approved by Seigo), linked from the footer | `app/privacy/page.tsx` |
 
 ## Contact form (Resend)
 
