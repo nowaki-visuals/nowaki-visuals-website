@@ -199,3 +199,33 @@ export async function isAlbumClient(albumId: string, emails: string[]): Promise<
   if (!emails.length) return false;
   return (await db().albumClient.count({ where: { albumId, email: { in: emails.map((e) => e.toLowerCase()) } } })) > 0;
 }
+
+// ── Favourites (per signed-in person, synced across their devices) ───────────
+
+/** Ids of the photos this person has favourited in the album. */
+export async function listFavourites(userId: string, albumId: string): Promise<string[]> {
+  const rows = await db().favourite.findMany({ where: { userId, albumId }, orderBy: { createdAt: 'asc' }, select: { photoId: true } });
+  return rows.map((r) => r.photoId);
+}
+
+/** Add or remove one favourite. Returns false if the photo isn't in this album. Repeating it is harmless. */
+export async function setFavourite(userId: string, albumId: string, photoId: string, favourite: boolean): Promise<boolean> {
+  const photo = await db().photo.findFirst({ where: { id: photoId, albumId }, select: { id: true } });
+  if (!photo) return false;
+  if (favourite) {
+    await db().favourite.createMany({ data: [{ userId, albumId, photoId }], skipDuplicates: true });
+  } else {
+    await db().favourite.deleteMany({ where: { userId, photoId } });
+  }
+  return true;
+}
+
+/** Add many favourites at once (e.g. ones saved in a browser before favourites moved to the database). Unknown ids are skipped. */
+export async function addFavourites(userId: string, albumId: string, photoIds: string[]): Promise<string[]> {
+  const ids = [...new Set(photoIds.filter((id) => typeof id === 'string' && id.length <= 64))];
+  if (ids.length) {
+    const found = await db().photo.findMany({ where: { albumId, id: { in: ids } }, select: { id: true } });
+    await db().favourite.createMany({ data: found.map((p) => ({ userId, albumId, photoId: p.id })), skipDuplicates: true });
+  }
+  return listFavourites(userId, albumId);
+}

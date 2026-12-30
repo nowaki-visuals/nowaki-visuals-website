@@ -151,3 +151,44 @@ test('album clients: only listed emails can open, list can be replaced', { skip:
   assert.equal(await repo.isAlbumClient(a.id, ['alex@example.com']), false, 'removed client loses access');
   assert.deepEqual((await repo.listAlbums()).find((x) => x.id === a.id)?.clients, ['sam@example.com']);
 });
+
+/** A photo record without files, for tests that only need the database. */
+async function fakePhoto(albumId: string, set: string, filename: string) {
+  const v = { key: 'k', width: 1, height: 1, bytes: 1, contentType: 'image/webp' };
+  return repo.addPhoto({
+    id: newId(),
+    albumId,
+    set,
+    filename,
+    width: 3,
+    height: 2,
+    original: { key: 'o', bytes: 1, contentType: 'image/jpeg' },
+    variants: { sm: v, md: v, lg: v, dl: v },
+    blur: '',
+    createdAt: new Date().toISOString(),
+  });
+}
+
+test('favourites: per person and album, repeat-safe, import skips unknown photos', { skip: skipWithoutDb }, async () => {
+  const a = await repo.createAlbum({ title: 'Favs', date: '2026-12-07', category: 'Wedding', sets: ['One'] });
+  const b = await repo.createAlbum({ title: 'Favs other', date: '2026-12-07', category: 'Wedding', sets: ['One'] });
+  const [p1, p2, p3] = [await fakePhoto(a.id, 'One', '1.jpg'), await fakePhoto(a.id, 'One', '2.jpg'), await fakePhoto(a.id, 'One', '3.jpg')];
+  const other = await fakePhoto(b.id, 'One', 'x.jpg');
+
+  assert.equal(await repo.setFavourite('user_a', a.id, p1.id, true), true);
+  assert.equal(await repo.setFavourite('user_a', a.id, p1.id, true), true, 'adding twice is harmless');
+  assert.equal(await repo.setFavourite('user_a', a.id, other.id, true), false, 'photo from another album is refused');
+  assert.deepEqual(await repo.listFavourites('user_a', a.id), [p1.id]);
+  assert.deepEqual(await repo.listFavourites('user_b', a.id), [], 'each person has their own favourites');
+  assert.deepEqual(await repo.listFavourites('user_a', b.id), []);
+
+  const ids = await repo.addFavourites('user_a', a.id, [p2.id, p3.id, p1.id, other.id, 'nope']);
+  assert.deepEqual(new Set(ids), new Set([p1.id, p2.id, p3.id]), 'import adds only this album’s photos');
+
+  assert.equal(await repo.setFavourite('user_a', a.id, p2.id, false), true);
+  assert.equal(await repo.setFavourite('user_a', a.id, p2.id, false), true, 'removing twice is harmless');
+  assert.deepEqual(new Set(await repo.listFavourites('user_a', a.id)), new Set([p1.id, p3.id]));
+
+  await repo.deletePhoto(p3.id);
+  assert.deepEqual(await repo.listFavourites('user_a', a.id), [p1.id], 'deleted photos drop out');
+});

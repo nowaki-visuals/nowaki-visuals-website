@@ -140,8 +140,9 @@ STORAGE_DRIVER=local npx next dev -H localhost   # use localhost, not 127.0.0.1,
 - **Clients:** when Seigo creates an album he enters the client's email(s), and can change them later under "Who can open this album". A client signs in with that email and sees only their own albums. It works before the client has an account: they just sign up with that address. Only verified emails count.
 - Signed-out visitors to `/admin/...` or `/gallery/...` are sent to `/sign-in` and come back afterwards. Someone signed in whose email isn't on the list sees "Gallery not found" (the same as a wrong link, so album links can't be guessed).
 
+**Favourites** are saved to the client's account (`Favourite` table), so they follow them to any device. The heart changes at once and is saved in the background (`PUT`/`DELETE /api/gallery/<slug>/favourites/<photoId>`; `GET` lists them). Favourites saved in a browser by the earlier version are moved into the account the first time the client opens the gallery there. "Download all → Favourites" uses the saved list.
+
 **Stopgaps, to replace before real client photos go up: `TODO(gallery)`**
-- **Favourites.** Saved in the visitor's browser only, until the database exists.
 - **Download period.** The page says downloads are available for 90 days after the album was created (package terms). Nothing removes them yet.
 
 ## Still placeholder (search the code for `TODO(`)

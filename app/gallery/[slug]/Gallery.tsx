@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { GalleryPhoto, GalleryView } from '@/lib/gallery/view';
 import DownloadAll from './DownloadAll';
 import Viewer from './Viewer';
@@ -20,33 +20,98 @@ export function markLoaded(el: HTMLImageElement | null) {
 }
 const onImgLoad = (e: React.SyntheticEvent<HTMLImageElement>) => e.currentTarget.classList.add('ld');
 
-/** Favourites are kept in this browser for now. TODO(gallery): store per client in the database. */
-function useFavourites(albumId: string) {
-  const key = `nowaki_favs_${albumId}`;
-  const [favs, setFavs] = useState<Set<string>>(new Set());
+/**
+ * Favourites are saved to the client's account, so they follow them across devices.
+ * The heart changes at once; the server is told in the background (in order, per photo). If saving
+ * fails, the list is reloaded from the server so the page never shows something that wasn't saved.
+ */
+function useFavourites(slug: string, albumId: string, initial: string[]) {
+  const base = `/api/gallery/${encodeURIComponent(slug)}/favourites`;
+  const [favs, setFavsState] = useState<Set<string>>(() => new Set(initial));
+  const [error, setError] = useState('');
+  const current = useRef(favs);
+  const chains = useRef(new Map<string, Promise<unknown>>());
+  const busy = useRef(0);
+  const failed = useRef(false);
+
+  const setFavs = useCallback((next: Set<string>) => {
+    current.current = next;
+    setFavsState(next);
+  }, []);
+
+  const reload = useCallback(async () => {
+    const r = await fetch(base, { cache: 'no-store' }).catch(() => null);
+    if (r?.ok && busy.current === 0) setFavs(new Set((await r.json()).ids));
+  }, [base, setFavs]);
+
+  // Favourites saved in this browser before they moved to the account: add them once, then forget them here.
   useEffect(() => {
+    const key = `nowaki_favs_${albumId}`;
+    let old: unknown;
     try {
-      setFavs(new Set(JSON.parse(localStorage.getItem(key) || '[]')));
+      old = JSON.parse(localStorage.getItem(key) || 'null');
     } catch {}
-  }, [key]);
+    if (old === null) return;
+    if (!Array.isArray(old) || old.length === 0) {
+      localStorage.removeItem(key);
+      return;
+    }
+    fetch(base, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ photoIds: old }) })
+      .then(async (r) => {
+        if (!r.ok) return;
+        const { ids } = (await r.json()) as { ids: string[] };
+        localStorage.removeItem(key);
+        if (busy.current === 0) setFavs(new Set(ids));
+      })
+      .catch(() => {});
+  }, [albumId, base, setFavs]);
+
+  // Back on this tab (maybe after favouriting on another device): pick up changes.
+  useEffect(() => {
+    const onShow = () => document.visibilityState === 'visible' && busy.current === 0 && reload();
+    document.addEventListener('visibilitychange', onShow);
+    return () => document.removeEventListener('visibilitychange', onShow);
+  }, [reload]);
+
+  useEffect(() => {
+    if (!error) return;
+    const t = setTimeout(() => setError(''), 5000);
+    return () => clearTimeout(t);
+  }, [error]);
+
   const toggle = useCallback(
-    (id: string) =>
-      setFavs((cur) => {
-        const next = new Set(cur);
-        if (next.has(id)) next.delete(id);
-        else next.add(id);
-        try {
-          localStorage.setItem(key, JSON.stringify([...next]));
-        } catch {}
-        return next;
-      }),
-    [key],
+    (id: string) => {
+      const on = !current.current.has(id);
+      const next = new Set(current.current);
+      if (on) next.add(id);
+      else next.delete(id);
+      setFavs(next);
+      busy.current++;
+      const run = (chains.current.get(id) ?? Promise.resolve())
+        .then(() => fetch(`${base}/${encodeURIComponent(id)}`, { method: on ? 'PUT' : 'DELETE', keepalive: true }))
+        .then((r) => {
+          if (!r.ok) throw new Error(String(r.status));
+        })
+        .catch(() => {
+          failed.current = true;
+          setError('Couldn’t save your favourite. Check your connection and try again.');
+        })
+        .finally(() => {
+          if (chains.current.get(id) === run) chains.current.delete(id);
+          if (--busy.current === 0 && failed.current) {
+            failed.current = false;
+            reload();
+          }
+        });
+      chains.current.set(id, run);
+    },
+    [base, reload, setFavs],
   );
-  return { favs, toggle };
+  return { favs, toggle, error };
 }
 
-export default function Gallery({ view }: { view: GalleryView }) {
-  const { favs, toggle } = useFavourites(view.id);
+export default function Gallery({ view, favourites }: { view: GalleryView; favourites: string[] }) {
+  const { favs, toggle, error: favError } = useFavourites(view.slug, view.id, favourites);
   const [filter, setFilter] = useState<Filter>({ kind: 'all' });
   const [open, setOpen] = useState<{ list: GalleryPhoto[]; index: number } | null>(null);
 
@@ -223,6 +288,13 @@ export default function Gallery({ view }: { view: GalleryView }) {
           </section>
         )}
       </div>
+
+      {favError && (
+        <div className="gl-toast" role="alert">
+          <i className="bx bx-error-circle"></i>
+          {favError}
+        </div>
+      )}
 
       {open && (
         <Viewer
