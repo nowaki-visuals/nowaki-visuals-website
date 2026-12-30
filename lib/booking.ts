@@ -6,6 +6,6 @@
  * 'nowaki-visuals/consultation'), i.e. whatever comes after https://cal.com/.
  * While this is '', booking is switched off: /book is a 404 and nothing links to it.
  */
-export const CAL_LINK: string = '';
+export const CAL_LINK: string = 'nowaki-visuals-booking';
 
 export const BOOKING_ENABLED = CAL_LINK !== '';
