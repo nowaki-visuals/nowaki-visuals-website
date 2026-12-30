@@ -195,13 +195,23 @@ export async function getAlbumClients(albumId: string): Promise<string[]> {
   return rows.map((r) => r.email);
 }
 
-/** Replace the album's client list. */
+/**
+ * Replace the album's client list. If anyone is removed, the album's guest link is replaced and
+ * switched off (its settings are kept), so a link the removed person made or copied stops working.
+ * The remaining clients can turn it back on, which gives them the new link.
+ */
 export async function setAlbumClients(albumId: string, emails: string[]): Promise<string[]> {
   const list = cleanEmails(emails);
-  await db().$transaction([
-    db().albumClient.deleteMany({ where: { albumId, email: { notIn: list } } }),
-    db().albumClient.createMany({ data: list.map((email) => ({ albumId, email })), skipDuplicates: true }),
-  ]);
+  await db().$transaction(async (tx) => {
+    const removed = await tx.albumClient.deleteMany({ where: { albumId, email: { notIn: list } } });
+    await tx.albumClient.createMany({ data: list.map((email) => ({ albumId, email })), skipDuplicates: true });
+    if (removed.count > 0) {
+      await tx.guestLink.updateMany({
+        where: { albumId },
+        data: { version: { increment: 1 }, tokenIssuedAt: new Date(), enabled: false },
+      });
+    }
+  });
   return getAlbumClients(albumId);
 }
 

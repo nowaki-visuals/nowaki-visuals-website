@@ -62,7 +62,7 @@ function AlbumClients({ album, api, onSaved }: { album: Album; api: (path: strin
       <p className="muted up-clients-note">
         {album.clients.length === 0
           ? 'No one yet: only admins can see this gallery. '
-          : 'They sign in with this email (a code is emailed to them) and see only their own albums. '}
+          : 'They sign in with this email (a code is emailed to them) and see only their own albums. Removing an email also switches off the album’s guest link and replaces it. '}
         {state === 'error' && <span className="up-err">{err}</span>}
       </p>
     </form>

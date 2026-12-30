@@ -308,6 +308,31 @@ test('guest view: only allowed sets are signed; sizes follow the permission and 
   assert.ok(late.photos[0].lg.url, 'guests can still view');
 });
 
+test('removing a client replaces and switches off the guest link; adding one leaves it alone', { skip: skipWithoutDb }, async () => {
+  const a = await repo.createAlbum({ title: 'Guest after removal', date: '2026-12-09', category: 'Wedding', sets: [] });
+  await repo.setAlbumClients(a.id, ['wrong@example.com', 'right@example.com']);
+  const made = await repo.saveGuestLink(a.id, { enabled: true, permission: 'full' });
+  assert.ok(await repo.findGuestLink(a.id, made.token), 'link works before the removal');
+
+  await repo.setAlbumClients(a.id, ['wrong@example.com', 'right@example.com', 'new@example.com']);
+  assert.ok(await repo.findGuestLink(a.id, made.token), 'adding a client keeps the link');
+  await repo.setAlbumClients(a.id, ['right@example.com', 'new@example.com']);
+  assert.equal(await repo.findGuestLink(a.id, made.token), null, 'the removed client’s link stops working');
+  const after = (await repo.getGuestLink(a.id))!;
+  assert.equal(after.enabled, false, 'switched off');
+  assert.equal(after.version, made.version + 1, 'new version');
+  assert.equal(after.permission, 'full', 'settings kept');
+  const back = await repo.saveGuestLink(a.id, { enabled: true });
+  assert.notEqual(back.token, made.token, 'turning it back on gives the new link');
+  assert.ok(await repo.findGuestLink(a.id, back.token));
+  assert.equal(await repo.findGuestLink(a.id, made.token), null, 'the old link stays dead');
+
+  const noLink = await repo.createAlbum({ title: 'No guest link', date: '2026-12-09', category: 'Wedding', sets: [] });
+  await repo.setAlbumClients(noLink.id, ['a@example.com', 'b@example.com']);
+  await repo.setAlbumClients(noLink.id, ['b@example.com']);
+  assert.equal(await repo.getGuestLink(noLink.id), null, 'no guest link is created by a removal');
+});
+
 test('guest link is removed with its album', { skip: skipWithoutDb }, async () => {
   const { db } = await import('../lib/db.ts');
   const a = await repo.createAlbum({ title: 'Gone', date: '2026-12-09', category: 'Wedding', sets: [] });
