@@ -23,6 +23,10 @@
   /* ---------- intro ---------- */
   .gl-intro{display:grid;grid-template-columns:1fr 1fr;gap:30px;align-items:end;padding-block:clamp(72px,7vw,140px) clamp(48px,4.5vw,90px)}
   .gl-intro .h1{max-width:12ch}
+  .gl-ended{display:flex;gap:12px;align-items:flex-start;margin-top:24px;padding:18px 22px;background:#fff;box-shadow:inset 0 0 0 1px var(--line);font-size:15px;line-height:1.55;color:var(--muted)}
+  .gl-ended i{font-size:20px;color:var(--fg);margin-top:2px;flex:none}
+  .gl-ended b{color:var(--fg)}
+  .gl-ended a{color:var(--fg);font-weight:600;text-decoration:underline;text-underline-offset:3px}
 
   /* ---------- sticky bar ---------- */
   .gl-bar{position:sticky;top:96px;z-index:40;background:rgba(247,247,245,.94);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-block:1px solid var(--line)}

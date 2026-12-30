@@ -77,16 +77,16 @@ test('ingest: original in storage → variants + record → gallery view with si
   for (const name of ['sm', 'md', 'lg', 'dl'] as const) assert.ok(await storage.head(photo.variants[name].key), name);
 
   const data = (await repo.getAlbumWithPhotos('ingest'))!;
-  const view = await buildGalleryView(storage, data.album, data.photos);
+  const view = await buildGalleryView(storage, data.album, data.photos, { kind: 'client' });
   const p = view.photos[0];
   assert.equal(view.cover?.id, photoId);
   assert.deepEqual(view.sets, ['Ceremony']);
   assert.match(p.sm.url, /^\/api\/dev-storage\/albums\//);
   const dl = (u: string) => new URL(u, 'http://x').searchParams.get('dl');
-  assert.equal(dl(p.download.web), 'MJ 001-web.jpg');
-  assert.equal(dl(p.download.original), 'MJ 001.jpg');
+  assert.equal(dl(p.download.web!), 'MJ 001-web.jpg');
+  assert.equal(dl(p.download.original!), 'MJ 001.jpg');
   assert.ok(!JSON.stringify(view).includes('"key"'), 'storage keys are not sent to the browser');
-  assert.match(view.availableUntil, /^\d{4}-\d{2}-\d{2}$/);
+  assert.match(view.downloadsUntil, /^\d{4}-\d{2}-\d{2}$/);
 });
 
 test('ingest refuses missing uploads and unsupported types', { skip: skipWithoutDb }, async () => {
@@ -191,4 +191,42 @@ test('favourites: per person and album, repeat-safe, import skips unknown photos
 
   await repo.deletePhoto(p3.id);
   assert.deepEqual(await repo.listFavourites('user_a', a.id), [p1.id], 'deleted photos drop out');
+});
+
+test('download window: new albums get today + 90 days; admin can change it; links stop after it (admins excepted)', { skip: skipWithoutDb }, async () => {
+  const { defaultDownloadsUntil, addDays, today } = await import('../lib/gallery/policy.ts');
+  const storage = createLocalStorage();
+  const album = await repo.createAlbum({ title: 'Window', date: '2026-12-08', category: 'Wedding', sets: ['One'] });
+  assert.equal(album.downloadsUntil, defaultDownloadsUntil());
+  await fakePhoto(album.id, 'One', '1.jpg');
+
+  const yesterday = addDays(today(), -1);
+  assert.equal((await repo.setDownloadsUntil(album.id, yesterday)).downloadsUntil, yesterday);
+  await assert.rejects(repo.setDownloadsUntil(album.id, '2027-02-30'), /Invalid date/);
+
+  const data = (await repo.getAlbumWithPhotos('window'))!;
+  assert.equal(data.album.downloadsUntil, yesterday);
+  const client = await buildGalleryView(storage, data.album, data.photos, { kind: 'client' });
+  assert.equal(client.downloadsEnded, true);
+  assert.equal(client.downloads, 'none');
+  assert.deepEqual(Object.keys(client.photos[0].download).filter((k) => k === 'web' || k === 'original'), [], 'no download links after the date');
+  assert.ok(client.photos[0].sm.url && client.photos[0].lg.url, 'viewing still works');
+  const admin = await buildGalleryView(storage, data.album, data.photos, { kind: 'admin' });
+  assert.equal(admin.downloads, 'full');
+  assert.ok(admin.photos[0].download.web && admin.photos[0].download.original, 'admins can always download');
+
+  await repo.setDownloadsUntil(album.id, today());
+  const reopened = (await repo.getAlbumWithPhotos('window'))!;
+  const again = await buildGalleryView(storage, reopened.album, reopened.photos, { kind: 'client' });
+  assert.equal(again.downloads, 'full', 'the last day still counts');
+});
+
+test('download window migration: existing albums get created + 90 days', { skip: skipWithoutDb }, async () => {
+  // Re-run the backfill on a row as if it existed before the column did.
+  const { db } = await import('../lib/db.ts');
+  const album = await repo.createAlbum({ title: 'Old album', date: '2026-01-01', category: 'Wedding', sets: [] });
+  await db().$executeRaw`UPDATE "Album" SET "createdAt" = '2026-01-10 13:30:00' WHERE "id" = ${album.id}`;
+  await db().$executeRaw`UPDATE "Album" SET "downloadsUntil" = ((("createdAt" AT TIME ZONE 'UTC') AT TIME ZONE 'Australia/Melbourne')::date + 90) WHERE "id" = ${album.id}`;
+  // 13:30 UTC on 10 Jan is 00:30 on 11 Jan in Melbourne; + 90 days = 11 April.
+  assert.equal((await repo.getAlbumBySlug('old-album'))?.downloadsUntil, '2026-04-11');
 });

@@ -5,6 +5,7 @@
 //            the upload page). The list works before the client has an account.
 import { auth, currentUser } from '@clerk/nextjs/server';
 import { isAlbumClient } from './gallery/repo.ts';
+import type { Access } from './gallery/policy.ts';
 
 export type Viewer = { userId: string; admin: boolean; emails: string[] };
 
@@ -25,4 +26,11 @@ export async function canOpenAlbum(viewer: Viewer | null, albumId: string): Prom
   if (!viewer) return false;
   if (viewer.admin) return true;
   return isAlbumClient(albumId, viewer.emails);
+}
+
+/** How a signed-in person sees an album (admin or client), or null if they can't open it. */
+export async function signedInAccess(viewer: Viewer | null, albumId: string): Promise<Access | null> {
+  if (!viewer) return null;
+  if (viewer.admin) return { kind: 'admin' };
+  return (await isAlbumClient(albumId, viewer.emails)) ? { kind: 'client' } : null;
 }

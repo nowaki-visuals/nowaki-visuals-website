@@ -11,6 +11,8 @@ export type Album = {
   /** Photo sets in display order, e.g. ["Ceremony", "Portraits", "Reception"] */
   sets: string[];
   coverPhotoId?: string;
+  /** Last day clients and guests can download (Melbourne date), YYYY-MM-DD. Admins can always download. */
+  downloadsUntil: string;
   createdAt: string;
 };
 

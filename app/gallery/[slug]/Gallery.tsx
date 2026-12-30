@@ -134,6 +134,7 @@ export default function Gallery({ view, favourites }: { view: GalleryView; favou
 
   const cover = view.cover;
   const total = view.photos.length;
+  const downloadsUrl = `/api/gallery/${encodeURIComponent(view.slug)}/downloads`;
 
   return (
     <>
@@ -189,9 +190,15 @@ export default function Gallery({ view, favourites }: { view: GalleryView; favou
         <h2 className="h1 rv">Your photos are ready.</h2>
         <div className="rv d1">
           <p className="lede">
-            {total} photos, edited and ready to keep. Tap the heart to save your favourites. Every photo can be downloaded at web size or in full
-            resolution until <b style={{ color: 'var(--fg)' }}>{fmtLong(view.availableUntil)}</b>.
+            {total} photos, edited and ready to keep. Tap the heart to save your favourites.
+            {!view.downloadsEnded && (
+              <>
+                {' '}
+                Every photo can be downloaded at web size or in full resolution until <b style={{ color: 'var(--fg)' }}>{fmtLong(view.downloadsUntil)}</b>.
+              </>
+            )}
           </p>
+          {view.downloadsEnded && <DownloadsEnded view={view} />}
         </div>
       </section>
 
@@ -215,7 +222,9 @@ export default function Gallery({ view, favourites }: { view: GalleryView; favou
             ))}
           </div>
           <div className="gl-bar-right">
-            {total > 0 && <DownloadAll view={view} slug={view.slug} favs={favs} currentSet={filter.kind === 'set' ? filter.set : null} />}
+            {total > 0 && view.downloads !== 'none' && (
+              <DownloadAll view={view} downloadsUrl={downloadsUrl} favs={favs} currentSet={filter.kind === 'set' ? filter.set : null} />
+            )}
             <button
             className={`gl-favs${filter.kind === 'favs' ? ' on' : ''}`}
             aria-pressed={filter.kind === 'favs'}
@@ -309,6 +318,24 @@ export default function Gallery({ view, favourites }: { view: GalleryView; favou
   );
 }
 
+/** After the download date: viewing still works, downloads don't (except for admins). */
+function DownloadsEnded({ view }: { view: GalleryView }) {
+  return (
+    <p className="gl-ended">
+      <i className="bx bx-time-five"></i>
+      {view.viewer === 'admin' ? (
+        <span>
+          Downloads ended for clients on <b>{fmtLong(view.downloadsUntil)}</b>. As an admin you can still download.
+        </span>
+      ) : (
+        <span>
+          Downloads ended on <b>{fmtLong(view.downloadsUntil)}</b>. <Link href="/contact?src=gallery">Contact nowaki visuals</Link> to extend.
+        </span>
+      )}
+    </p>
+  );
+}
+
 function Tile({ p, i, fav, onFav, onOpen }: { p: GalleryPhoto; i: number; fav: boolean; onFav: () => void; onOpen: () => void }) {
   const ar = p.w / p.h;
   return (
@@ -333,9 +360,11 @@ function Tile({ p, i, fav, onFav, onOpen }: { p: GalleryPhoto; i: number; fav: b
         />
         <button className="gl-open" onClick={onOpen} aria-label={`Open photo ${i + 1}`}></button>
         <div className="gl-acts">
-          <a className="gl-act gl-dl" href={p.download.web} aria-label="Download web size" title="Download (web size)">
-            <i className="bx bx-download"></i>
-          </a>
+          {p.download.web && (
+            <a className="gl-act gl-dl" href={p.download.web} aria-label="Download web size" title="Download (web size)">
+              <i className="bx bx-download"></i>
+            </a>
+          )}
           <button className={`gl-act gl-heart${fav ? ' on' : ''}`} onClick={onFav} aria-pressed={fav} aria-label={fav ? 'Remove from favourites' : 'Add to favourites'}>
             <i className={`bx ${fav ? 'bxs-heart' : 'bx-heart'}`}></i>
           </button>

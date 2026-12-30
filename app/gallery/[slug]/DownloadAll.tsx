@@ -19,9 +19,12 @@ type Job = {
 
 const bytesOf = (ps: GalleryPhoto[], q: ZipQuality) => ps.reduce((n, p) => n + (q === 'web' ? p.download.webBytes : p.download.originalBytes), 0);
 
-export default function DownloadAll({ view, slug, favs, currentSet }: { view: GalleryView; slug: string; favs: Set<string>; currentSet: string | null }) {
+/** Shown only when the viewer may download (view.downloads is 'web' or 'full'). `downloadsUrl` refreshes links. */
+export default function DownloadAll({ view, downloadsUrl, favs, currentSet }: { view: GalleryView; downloadsUrl: string; favs: Set<string>; currentSet: string | null }) {
+  // Guests with a web-size link get only web size.
+  const qualities: ZipQuality[] = view.downloads === 'full' ? ['original', 'web'] : ['web'];
   const [open, setOpen] = useState(false);
-  const [quality, setQuality] = useState<ZipQuality>('original');
+  const [quality, setQuality] = useState<ZipQuality>(qualities[0]);
   const [job, setJob] = useState<Job | null>(null);
   const [progress, setProgress] = useState<Progress>({ files: 0, totalFiles: 0, bytes: 0, totalBytes: 0 });
   const [streams, setStreams] = useState(true); // decided after mount (browser feature check)
@@ -99,7 +102,7 @@ export default function DownloadAll({ view, slug, favs, currentSet }: { view: Ga
       scope.folders,
     );
     const initial = Object.fromEntries(view.photos.map((p) => [p.id, { web: p.download.web, original: p.download.original }]));
-    getUrl.current = linkSource(slug, initial, loadedAt.current);
+    getUrl.current = linkSource(downloadsUrl, initial, loadedAt.current);
     prog.current = { files: 0, totalFiles: entries.length, bytes: 0, totalBytes: entries.reduce((n, e) => n + e.bytes, 0) };
     setProgress({ ...prog.current });
     const label = scope.label;
@@ -142,13 +145,15 @@ export default function DownloadAll({ view, slug, favs, currentSet }: { view: Ga
         </button>
         {open && (
           <div className="gl-dl-menu" role="menu" aria-label="Download all">
-            <div className="gl-dl-q" role="radiogroup" aria-label="Quality">
-              {(['original', 'web'] as const).map((q) => (
-                <button key={q} role="radio" aria-checked={quality === q} className={quality === q ? 'on' : ''} onClick={() => setQuality(q)}>
-                  {q === 'original' ? 'Full resolution' : 'Web size'}
-                </button>
-              ))}
-            </div>
+            {qualities.length > 1 && (
+              <div className="gl-dl-q" role="radiogroup" aria-label="Quality">
+                {qualities.map((q) => (
+                  <button key={q} role="radio" aria-checked={quality === q} className={quality === q ? 'on' : ''} onClick={() => setQuality(q)}>
+                    {q === 'original' ? 'Full resolution' : 'Web size'}
+                  </button>
+                ))}
+              </div>
+            )}
             <p className="gl-dl-hint">{quality === 'original' ? 'The original files, for printing and keeping.' : 'Smaller JPEGs (up to 2400 px), for sharing and social media.'}</p>
             <div className="gl-dl-opts">
               {scopes.map((s) => (

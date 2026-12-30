@@ -3,6 +3,7 @@
 import { db } from '../db.ts';
 import { Prisma } from '../generated/prisma/client.ts';
 import type { Album as AlbumRow, Photo as PhotoRow } from '../generated/prisma/client.ts';
+import { defaultDownloadsUntil, isDate } from './policy.ts';
 import { newId, slugify, type Album, type Photo } from './types.ts';
 
 const ymd = (d: Date) => d.toISOString().slice(0, 10);
@@ -16,6 +17,7 @@ function toAlbum(r: AlbumRow): Album {
     category: r.category,
     sets: r.sets,
     ...(r.coverPhotoId ? { coverPhotoId: r.coverPhotoId } : {}),
+    downloadsUntil: ymd(r.downloadsUntil),
     createdAt: r.createdAt.toISOString(),
   };
 }
@@ -90,6 +92,7 @@ export async function createAlbum(input: { title: string; date: string; category
           date: new Date(`${input.date}T00:00:00Z`),
           category: input.category,
           sets: input.sets.length ? input.sets : ['Highlights'],
+          downloadsUntil: new Date(`${defaultDownloadsUntil()}T00:00:00Z`),
         },
       });
       return toAlbum(r);
@@ -168,6 +171,12 @@ export async function deletePhoto(id: string): Promise<Photo | null> {
     }
     return toPhoto(r);
   });
+}
+
+/** Change the last day clients and guests can download (YYYY-MM-DD, Melbourne date). */
+export async function setDownloadsUntil(albumId: string, until: string): Promise<Album> {
+  if (!isDate(until)) throw new Error('Invalid date');
+  return toAlbum(await db().album.update({ where: { id: albumId }, data: { downloadsUntil: new Date(`${until}T00:00:00Z`) } }));
 }
 
 // ── Client access ────────────────────────────────────────────────────────────

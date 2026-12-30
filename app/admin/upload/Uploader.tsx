@@ -2,9 +2,10 @@
 
 import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import AlbumDownloads from './AlbumDownloads';
 import AlbumPhotos from './AlbumPhotos';
 
-type Album = { id: string; slug: string; title: string; date: string; category: string; sets: string[]; photoCount: number; clients: string[]; lastUploadAt: string | null };
+type Album = { id: string; slug: string; title: string; date: string; category: string; sets: string[]; photoCount: number; clients: string[]; lastUploadAt: string | null; downloadsUntil: string };
 type Status = 'queued' | 'uploading' | 'processing' | 'done' | 'error';
 /** Where a file goes is fixed when it is added, so changing the album/set mid-batch can't redirect it. */
 type Target = { slug: string; title: string; set: string };
@@ -423,6 +424,8 @@ export default function Uploader() {
       )}
 
       {album && <AlbumClients key={album.slug} album={album} api={api} onSaved={() => loadAlbums().catch(() => {})} />}
+
+      {album && <AlbumDownloads key={`dl-${album.slug}`} album={album} api={api} onSaved={() => loadAlbums().catch(() => {})} />}
 
       {album && <AlbumPhotos slug={album.slug} api={api} refresh={refresh} onChange={() => loadAlbums().catch(() => {})} />}
     </div>

@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { canOpenAlbum, getViewer } from '@/lib/access';
+import { getViewer, signedInAccess } from '@/lib/access';
 import { getAlbumWithPhotos, listFavourites } from '@/lib/gallery/repo';
 import { buildGalleryView } from '@/lib/gallery/view';
 import { getStorage, storageDriver } from '@/lib/storage';
@@ -27,8 +27,9 @@ export default async function GalleryPage({ params }: Props) {
   const data = await getAlbumWithPhotos((await params).slug);
   const viewer = await getViewer();
   // Same answer for "no such album" and "not yours", so album links can't be guessed.
-  if (!data || !(await canOpenAlbum(viewer, data.album.id))) return <NoAccess emails={viewer?.emails ?? []} />;
-  const [view, favourites] = await Promise.all([buildGalleryView(getStorage(), data.album, data.photos), listFavourites(viewer!.userId, data.album.id)]);
+  const access = data && (await signedInAccess(viewer, data.album.id));
+  if (!data || !access || !viewer) return <NoAccess emails={viewer?.emails ?? []} />;
+  const [view, favourites] = await Promise.all([buildGalleryView(getStorage(), data.album, data.photos, access), listFavourites(viewer.userId, data.album.id)]);
   return (
     <main className="pg-gallery">
       <Gallery view={view} favourites={favourites} />

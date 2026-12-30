@@ -142,8 +142,7 @@ STORAGE_DRIVER=local npx next dev -H localhost   # use localhost, not 127.0.0.1,
 
 **Favourites** are saved to the client's account (`Favourite` table), so they follow them to any device. The heart changes at once and is saved in the background (`PUT`/`DELETE /api/gallery/<slug>/favourites/<photoId>`; `GET` lists them). Favourites saved in a browser by the earlier version are moved into the account the first time the client opens the gallery there. "Download all → Favourites" uses the saved list.
 
-**Stopgaps, to replace before real client photos go up: `TODO(gallery)`**
-- **Download period.** The page says downloads are available for 90 days after the album was created (package terms). Nothing removes them yet.
+**Download window.** Each album has a "downloads until" date (`Album.downloadsUntil`), set to the day it was created + 90 days (package terms). Seigo can extend or shorten it on the admin album page (`/admin/upload?album=<slug>` → *Downloads until*). Dates are Melbourne dates: downloads stay open until the end of that day. After it, the gallery can still be viewed, but the page offers no downloads ("Downloads ended on … Contact nowaki visuals to extend."), no download links are signed, and `/api/gallery/<slug>/downloads` answers 403. Admins can always download. A link signed just before the end keeps working for up to 2 hours (signed links can't be recalled). The rules live in `lib/gallery/policy.ts`.
 
 ## Still placeholder (search the code for `TODO(`)
 

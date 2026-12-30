@@ -25,6 +25,9 @@ model Album {
   sets         String[]
   /// Not a foreign key: lib/gallery/repo.ts picks a new cover when the cover photo is deleted
   coverPhotoId String?
+  /// Last day clients (and guests) can download, Melbourne time. Set to creation + 90 days
+  /// (package terms) by lib/gallery/repo.ts; Seigo can change it on the admin album page.
+  downloadsUntil DateTime    @db.Date
   createdAt    DateTime      @default(now())
   photos       Photo[]
   clients      AlbumClient[]

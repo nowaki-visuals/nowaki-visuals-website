@@ -120,26 +120,30 @@ export default function Viewer({ list, start, favs, onFav, onClose }: Props) {
             <i className={`bx ${fav ? 'bxs-heart' : 'bx-heart'}`}></i>
             <span>{fav ? 'Saved' : 'Favourite'}</span>
           </button>
-          <div className="gv-dl">
-            <button className="gv-tool" onClick={() => setMenu((m) => !m)} aria-expanded={menu} aria-haspopup="menu">
-              <i className="bx bx-download"></i>
-              <span>Download</span>
-            </button>
-            {menu && (
-              <div className="gv-menu" role="menu" onClick={() => setMenu(false)}>
-                <a role="menuitem" href={p.download.web}>
-                  <b>Web size</b>
-                  <span>JPEG · up to 2400 px · for sharing</span>
-                </a>
-                <a role="menuitem" href={p.download.original}>
-                  <b>Full resolution</b>
-                  <span>
-                    Original · {p.w} × {p.h} · {p.download.originalMb} MB
-                  </span>
-                </a>
-              </div>
-            )}
-          </div>
+          {p.download.web && (
+            <div className="gv-dl">
+              <button className="gv-tool" onClick={() => setMenu((m) => !m)} aria-expanded={menu} aria-haspopup="menu">
+                <i className="bx bx-download"></i>
+                <span>Download</span>
+              </button>
+              {menu && (
+                <div className="gv-menu" role="menu" onClick={() => setMenu(false)}>
+                  <a role="menuitem" href={p.download.web}>
+                    <b>Web size</b>
+                    <span>JPEG · up to 2400 px · for sharing</span>
+                  </a>
+                  {p.download.original && (
+                    <a role="menuitem" href={p.download.original}>
+                      <b>Full resolution</b>
+                      <span>
+                        Original · {p.w} × {p.h} · {p.download.originalMb} MB
+                      </span>
+                    </a>
+                  )}
+                </div>
+              )}
+            </div>
+          )}
           <button className="gv-close" ref={closeBtn} onClick={close} aria-label="Close">
             <i className="bx bx-x"></i>
           </button>

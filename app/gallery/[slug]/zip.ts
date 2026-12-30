@@ -40,21 +40,23 @@ export async function pickSaveFile(name: string): Promise<SaveHandle | null> {
 
 /**
  * Signed links expire, and a big download can outlast them: ask the server for fresh ones
- * when the current set is older than 30 minutes.
+ * when the current set is older than 30 minutes. `url` is the gallery's downloads API.
  */
-export function linkSource(slug: string, initial: Record<string, DownloadLinks>, initialAt: number) {
+export function linkSource(url: string, initial: Record<string, DownloadLinks>, initialAt: number) {
   let links = initial;
   let at = initialAt;
   return async (id: string, quality: ZipQuality, signal: AbortSignal) => {
     if (Date.now() - at > 30 * 60 * 1000 || !links[id]) {
-      const r = await fetch(`/api/gallery/${encodeURIComponent(slug)}/downloads`, { signal, cache: 'no-store' });
-      if (!r.ok) throw new Error('Could not refresh download links. Reload the page and try again.');
+      const r = await fetch(url, { signal, cache: 'no-store' });
+      if (!r.ok) throw new Error(((await r.json().catch(() => null)) as { error?: string } | null)?.error || 'Could not refresh download links. Reload the page and try again.');
       links = (await r.json()).links;
       at = Date.now();
     }
     const l = links[id];
     if (!l) throw new Error('A photo was removed from the album while downloading.');
-    return quality === 'web' ? l.web : l.original;
+    const link = quality === 'web' ? l.web : l.original;
+    if (!link) throw new Error('This download isn’t available.');
+    return link;
   };
 }
 
