@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { Fragment } from 'react';
 import { SITE } from '@/lib/site';
 
 export default function Footer() {
@@ -39,7 +40,15 @@ export default function Footer() {
         </div>
         <div className="foot-bottom">
           © 2026 nowaki visuals. All rights reserved.
-          <div style={{ marginTop: 12, fontSize: 13, fontWeight: 400, color: 'var(--dim)' }}>{SITE.legal}</div>
+          {/* Each part keeps its words together, so a narrow screen breaks only at the "·" (never mid-ABN). */}
+          <div style={{ marginTop: 12, fontSize: 13, fontWeight: 400, color: 'var(--dim)' }}>
+            {SITE.legal.split(' · ').map((part, i) => (
+              <Fragment key={part}>
+                {i > 0 && ' · '}
+                <span style={{ whiteSpace: 'nowrap' }}>{part}</span>
+              </Fragment>
+            ))}
+          </div>
           <div style={{ marginTop: 4, fontSize: 13, fontWeight: 400, color: 'var(--dim)' }}>
             <Link className="foot-privacy" href="/privacy">
               Privacy
