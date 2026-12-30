@@ -19,6 +19,8 @@ const nextConfig: NextConfig = {
     return [
       { source: '/index.html', destination: '/', permanent: true },
       ...OLD_PAGES.map((p) => ({ source: `/${p}.html`, destination: `/${p}`, permanent: true })),
+      // The old standalone booking page; booking now happens from the package cards.
+      { source: '/book', destination: '/services#packages', permanent: false },
     ];
   },
 };

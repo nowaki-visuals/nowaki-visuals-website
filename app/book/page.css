@@ -1,7 +1,0 @@
-/* book page — scoped under .pg-book so its rules can't leak into other pages */
-.pg-book{
-    .page-hero .lede{margin-top:-6px}
-    .cal{min-height:480px;border-top:1px solid var(--fg);padding-top:clamp(24px,3vw,48px)}
-    .alt{margin-top:40px;color:var(--muted);font-size:15px;line-height:1.7}
-    .alt a{color:var(--fg);font-weight:600;text-decoration:underline;text-underline-offset:3px}
-}

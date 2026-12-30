@@ -30,10 +30,10 @@ The contact form needs `RESEND_API_KEY` to actually send. Without it, the form s
 | `components/` | Nav, Footer, CTA band, package cards, slider, site-wide effects (scroll reveal, analytics clicks) |
 | `lib/site.ts` | **Phone, email, socials, ABN**, and per-page title/description helper |
 | `lib/packages.ts` | **Package names, prices and inclusions** (shown on Home and Services) |
-| `lib/booking.ts` | **Cal.com booking link** (`CAL_LINK`). Empty = booking off: `/book` is a 404, and the contact page and sitemap don't mention it |
+| `lib/booking.ts` | **Cal.com booking** (`CAL_LINK` username, `PACKAGE_EVENTS` event per package). Each card's "Book here" opens that event's calendar in a pop-up (`components/BookButton.tsx`; Custom = free 15-minute call); "Enquire now" goes to the contact form. Empty `CAL_LINK` = booking off: cards show only "Enquire now" |
 | `lib/enquiry.ts` | Enquiry validation, spam checks and the email sent through Resend |
 | `public/assets/` | Logos, and `photos/` for real photos. The enquiry email loads the logos from `/assets/`, so keep those paths. |
-| `next.config.ts` | Permanent redirects from the old `*.html` URLs |
+| `next.config.ts` | Permanent redirects from the old `*.html` URLs; `/book` (old booking page) redirects to `/services#packages` |
 | `vercel.json` | Tells Vercel this is a Next.js project |
 
 Old links such as `/contact.html?package=event-story` redirect (308) to `/contact?package=event-story`.

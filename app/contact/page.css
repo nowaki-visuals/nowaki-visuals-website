@@ -1,9 +1,5 @@
 /* contact page — scoped under .pg-contact so its rules can't leak into other pages */
 .pg-contact{
-    .book-alt{color:var(--muted);font-size:15px;line-height:1.7}
-    .book-alt a{color:var(--fg);font-weight:600;display:inline-flex;align-items:center;gap:4px}
-    .book-alt a:hover{text-decoration:underline;text-underline-offset:3px}
-    .book-alt i{font-size:18px}
     .c-grid{display:grid;grid-template-columns:1fr 1.5fr;gap:clamp(30px,5vw,100px);align-items:start}
     .info a,.info div.row{display:flex;justify-content:space-between;align-items:center;gap:20px;padding:28px 0;border-top:1px solid var(--line);transition:padding .25s var(--ease)}
     .info a:hover{padding-left:12px}
