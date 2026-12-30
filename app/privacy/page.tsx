@@ -12,16 +12,6 @@ export const metadata = pageMeta(
 
 const LAST_UPDATED = { iso: '2026-12-30', label: '30 December 2026' };
 
-const PROVIDERS: [service: string, use: string, where: string][] = [
-  ['Vercel', 'Runs this website', 'Sydney, Australia (Vercel may also process data in the United States)'],
-  ['Resend', 'Sends enquiry emails to our Google Workspace inbox (Resend keeps them for 30 days)', 'United States'],
-  ['Clerk', 'Client gallery sign-in', 'United States'],
-  ['Neon', 'Database for albums, favourites and who can open each album', 'Sydney, Australia'],
-  ['Wasabi', 'Stores your photos', 'Sydney, Australia'],
-  ['Cal.com', 'Bookings', 'United States'],
-  ['Xero and Stripe', 'Invoices and payments', 'Australia, New Zealand and the United States'],
-];
-
 export default function Privacy() {
   const mail = <a href={`mailto:${SITE.email}`}>{SITE.email}</a>;
   return (
@@ -80,32 +70,10 @@ export default function Privacy() {
           </ul>
 
           <h2 className="h3">Where it’s stored</h2>
-          <p>We use these services to run the website and the business:</p>
-          <div className="tbl-scroll">
-            <table className="tbl">
-              <thead>
-                <tr>
-                  <th scope="col">Service</th>
-                  <th scope="col">What it does</th>
-                  <th scope="col">Where</th>
-                </tr>
-              </thead>
-              <tbody>
-                {PROVIDERS.map(([service, use, where]) => (
-                  <tr key={service}>
-                    <td>{service}</td>
-                    <td>{use}</td>
-                    <td>{where}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-
-          <h2 className="h3">Sending information overseas</h2>
           <p>
-            Some personal information is disclosed to service providers in the United States (see the table above).
-            Their support staff may also access it from other countries.
+            We use trusted service providers to run the website, client sign-in, photo storage, bookings and invoicing.
+            Photos and gallery data are stored in Australia; enquiry emails, sign-in, bookings and payments are also
+            handled by providers in the United States and New Zealand.
           </p>
 
           <h2 className="h3">How long we keep it</h2>
