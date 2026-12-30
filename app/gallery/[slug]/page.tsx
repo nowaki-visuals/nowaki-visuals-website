@@ -1,18 +1,19 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { getViewer, signedInAccess } from '@/lib/access';
+import { getViewer, guestAccess, signedInAccess } from '@/lib/access';
 import { getAlbumWithPhotos, listFavourites } from '@/lib/gallery/repo';
 import { buildGalleryView } from '@/lib/gallery/view';
 import { getStorage, storageDriver } from '@/lib/storage';
 import Gallery from './Gallery';
 import './page.css';
 
-// Private client gallery: only the album's clients (by verified email) and admins can open it.
+// Private client gallery: the album's clients (by verified email) and admins can open it, and
+// guests with the album's guest link (?g=<token>) while the client keeps it on.
 // Signed photo links are generated per request, so this page is never cached or indexed.
 export const dynamic = 'force-dynamic';
 
-type Props = { params: Promise<{ slug: string }> };
+type Props = { params: Promise<{ slug: string }>; searchParams: Promise<{ [key: string]: string | string[] | undefined }> };
 
 export async function generateMetadata(): Promise<Metadata> {
   // Generic title: an album's name is only shown to people allowed to open it.
@@ -22,17 +23,45 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
-export default async function GalleryPage({ params }: Props) {
+export default async function GalleryPage({ params, searchParams }: Props) {
   if (!storageDriver()) notFound();
-  const data = await getAlbumWithPhotos((await params).slug);
+  const [{ slug }, query] = await Promise.all([params, searchParams]);
+  const token = typeof query.g === 'string' ? query.g : undefined;
+  const data = await getAlbumWithPhotos(slug);
   const viewer = await getViewer();
-  // Same answer for "no such album" and "not yours", so album links can't be guessed.
-  const access = data && (await signedInAccess(viewer, data.album.id));
-  if (!data || !access || !viewer) return <NoAccess emails={viewer?.emails ?? []} />;
-  const [view, favourites] = await Promise.all([buildGalleryView(getStorage(), data.album, data.photos, access), listFavourites(viewer.userId, data.album.id)]);
+  // Signed in with access (client or admin) wins; otherwise the guest link, if there is one.
+  const own = data && (await signedInAccess(viewer, data.album.id));
+  const access = own ?? (data && token !== undefined ? await guestAccess(data.album.id, token) : null);
+  if (!data || !access) {
+    // Same answer for "no such album" and "not yours", so album links can't be guessed.
+    return token !== undefined && !own ? <GuestLinkOff /> : <NoAccess emails={viewer?.emails ?? []} />;
+  }
+  const storage = getStorage();
+  if (access.kind === 'guest') {
+    const view = await buildGalleryView(storage, data.album, data.photos, access);
+    return (
+      <main className="pg-gallery">
+        <Gallery view={view} favourites={[]} guestToken={token} />
+      </main>
+    );
+  }
+  const [view, favourites] = await Promise.all([buildGalleryView(storage, data.album, data.photos, access), listFavourites(viewer!.userId, data.album.id)]);
   return (
     <main className="pg-gallery">
       <Gallery view={view} favourites={favourites} />
+    </main>
+  );
+}
+
+function GuestLinkOff() {
+  return (
+    <main className="pg-gallery">
+      <section className="page-hero wrap" style={{ paddingBottom: 'var(--sec)' }}>
+        <h1 className="h1">This link isn’t working</h1>
+        <p className="lede" style={{ maxWidth: 640 }}>
+          The guest link may have been turned off or replaced with a new one. Ask the person who shared it for the current link.
+        </p>
+      </section>
     </main>
   );
 }

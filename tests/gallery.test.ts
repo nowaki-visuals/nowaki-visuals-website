@@ -230,3 +230,92 @@ test('download window migration: existing albums get created + 90 days', { skip:
   // 13:30 UTC on 10 Jan is 00:30 on 11 Jan in Melbourne; + 90 days = 11 April.
   assert.equal((await repo.getAlbumBySlug('old-album'))?.downloadsUntil, '2026-04-11');
 });
+
+test('guest link tokens: 192 random bits, URL-safe; only well-formed tokens are looked up', async () => {
+  const { newGuestToken, isGuestToken, hashGuestToken } = await import('../lib/gallery/guest.ts');
+  const a = newGuestToken();
+  const b = newGuestToken();
+  assert.match(a, /^[A-Za-z0-9_-]{32}$/);
+  assert.equal(Buffer.from(a, 'base64url').length * 8, 192);
+  assert.notEqual(a, b);
+  assert.ok(isGuestToken(a));
+  for (const bad of ['', 'short', a + 'x', a.slice(0, 31) + '!', null, 42]) assert.equal(isGuestToken(bad), false, String(bad));
+  assert.match(hashGuestToken(a), /^[0-9a-f]{64}$/);
+});
+
+test('guest link: off by default, one per album, hash only, settings, reset kills the old link', { skip: skipWithoutDb }, async () => {
+  const { db } = await import('../lib/db.ts');
+  const { hashGuestToken } = await import('../lib/gallery/guest.ts');
+  const a = await repo.createAlbum({ title: 'Guests', date: '2026-12-09', category: 'Wedding', sets: ['Ceremony', 'Portraits', 'Reception'] });
+  const other = await repo.createAlbum({ title: 'Guests other', date: '2026-12-09', category: 'Wedding', sets: [] });
+  assert.equal(await repo.getGuestLink(a.id), null, 'no guest link until the client turns it on');
+
+  const first = await repo.saveGuestLink(a.id, { enabled: true });
+  assert.ok(first.token, 'token returned once, when the link is made');
+  assert.deepEqual({ ...first.link, issuedAt: '' }, { enabled: true, permission: 'view', sets: [], issuedAt: '' }, 'defaults: view only, all sets');
+  const row = await db().guestLink.findUnique({ where: { albumId: a.id } });
+  assert.equal(row?.tokenHash, hashGuestToken(first.token!), 'only the hash is stored');
+  assert.ok(!JSON.stringify(row).includes(first.token!), 'the token itself is not stored');
+
+  assert.ok(await repo.findGuestLink(a.id, first.token), 'link works');
+  assert.equal(await repo.findGuestLink(other.id, first.token), null, 'only for its own album');
+  assert.equal(await repo.findGuestLink(a.id, 'x'.repeat(32)), null, 'wrong token');
+
+  const changed = await repo.saveGuestLink(a.id, { permission: 'web', sets: ['Reception', 'Nope', 'Ceremony'] });
+  assert.equal(changed.token, undefined, 'changing settings keeps the same link');
+  assert.equal(changed.link.permission, 'web');
+  assert.deepEqual(changed.link.sets, ['Ceremony', 'Reception'], 'unknown sets dropped, album order');
+  assert.equal((await db().guestLink.count({ where: { albumId: a.id } })), 1, 'one link per album');
+
+  await repo.saveGuestLink(a.id, { enabled: false });
+  assert.equal(await repo.findGuestLink(a.id, first.token), null, 'switched off: link stops working');
+  await repo.saveGuestLink(a.id, { enabled: true });
+  assert.ok(await repo.findGuestLink(a.id, first.token), 'switched back on: same link works again');
+
+  const reset = await repo.resetGuestLink(a.id);
+  assert.notEqual(reset.token, first.token);
+  assert.equal(await repo.findGuestLink(a.id, first.token), null, 'old link stops working after reset');
+  const now = await repo.findGuestLink(a.id, reset.token);
+  assert.equal(now?.permission, 'web', 'reset keeps the settings');
+  assert.notEqual(now?.issuedAt, first.link.issuedAt);
+});
+
+test('guest view: only allowed sets are signed; sizes follow the permission and the window', { skip: skipWithoutDb }, async () => {
+  const { addDays, today } = await import('../lib/gallery/policy.ts');
+  const storage = createLocalStorage();
+  const a = await repo.createAlbum({ title: 'Guest view', date: '2026-12-09', category: 'Wedding', sets: ['Ceremony', 'Reception'] });
+  const c1 = await fakePhoto(a.id, 'Ceremony', 'c1.jpg');
+  const r1 = await fakePhoto(a.id, 'Reception', 'r1.jpg');
+  const data = (await repo.getAlbumWithPhotos('guest-view'))!;
+
+  const viewOnly = await buildGalleryView(storage, data.album, data.photos, { kind: 'guest', permission: 'view', sets: ['Reception'] });
+  assert.deepEqual(viewOnly.photos.map((p) => p.id), [r1.id], 'only the Reception photo');
+  assert.deepEqual(viewOnly.sets, ['Reception']);
+  assert.equal(viewOnly.cover?.id, r1.id, 'cover comes from what the guest may see');
+  assert.equal(viewOnly.downloads, 'none');
+  assert.equal(viewOnly.photos[0].download.web, undefined);
+  assert.ok(!JSON.stringify(viewOnly).includes(c1.id), 'nothing about hidden photos is sent');
+
+  const web = await buildGalleryView(storage, data.album, data.photos, { kind: 'guest', permission: 'web', sets: [] });
+  assert.equal(web.photos.length, 2, 'empty set list = all sets');
+  assert.ok(web.photos[0].download.web);
+  assert.equal(web.photos[0].download.original, undefined, 'web size only');
+
+  const full = await buildGalleryView(storage, data.album, data.photos, { kind: 'guest', permission: 'full', sets: [] });
+  assert.ok(full.photos[0].download.web && full.photos[0].download.original);
+
+  await repo.setDownloadsUntil(a.id, addDays(today(), -1));
+  const ended = (await repo.getAlbumWithPhotos('guest-view'))!;
+  const late = await buildGalleryView(storage, ended.album, ended.photos, { kind: 'guest', permission: 'full', sets: [] });
+  assert.equal(late.downloads, 'none', 'guest downloads end with the window');
+  assert.equal(late.photos[0].download.original, undefined);
+  assert.ok(late.photos[0].lg.url, 'guests can still view');
+});
+
+test('guest link is removed with its album', { skip: skipWithoutDb }, async () => {
+  const { db } = await import('../lib/db.ts');
+  const a = await repo.createAlbum({ title: 'Gone', date: '2026-12-09', category: 'Wedding', sets: [] });
+  await repo.saveGuestLink(a.id, { enabled: true });
+  await db().album.delete({ where: { id: a.id } });
+  assert.equal(await db().guestLink.count({ where: { albumId: a.id } }), 0);
+});

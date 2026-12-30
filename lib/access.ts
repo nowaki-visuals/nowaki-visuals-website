@@ -3,8 +3,10 @@
 //            → Users → the user → Metadata, or with the Clerk CLI).
 //   Client = a signed-in user whose verified email is on the album's client list (set by Seigo on
 //            the upload page). The list works before the client has an account.
+//   Guest  = anyone with the album's guest link (/gallery/<slug>?g=<token>), while the client keeps
+//            it switched on. No sign-in; sees only what the link allows.
 import { auth, currentUser } from '@clerk/nextjs/server';
-import { isAlbumClient } from './gallery/repo.ts';
+import { findGuestLink, getAlbumBySlug, isAlbumClient } from './gallery/repo.ts';
 import type { Access } from './gallery/policy.ts';
 
 export type Viewer = { userId: string; admin: boolean; emails: string[] };
@@ -33,4 +35,19 @@ export async function signedInAccess(viewer: Viewer | null, albumId: string): Pr
   if (!viewer) return null;
   if (viewer.admin) return { kind: 'admin' };
   return (await isAlbumClient(albumId, viewer.emails)) ? { kind: 'client' } : null;
+}
+
+/** Access through the album's guest link token, or null if the token is wrong, replaced or switched off. */
+export async function guestAccess(albumId: string, token: unknown): Promise<Access | null> {
+  const link = await findGuestLink(albumId, token);
+  return link ? { kind: 'guest', permission: link.permission, sets: link.sets } : null;
+}
+
+/** For APIs only the album's clients and admins may use (e.g. guest link settings): the album id, or a Response to send back. */
+export async function requireAlbumManager(slug: string): Promise<{ albumId: string } | { error: Response }> {
+  const viewer = await getViewer();
+  if (!viewer) return { error: Response.json({ error: 'Please sign in.' }, { status: 401 }) };
+  const album = await getAlbumBySlug(slug);
+  if (!album || !(await signedInAccess(viewer, album.id))) return { error: Response.json({ error: 'Album not found.' }, { status: 404 }) };
+  return { albumId: album.id };
 }

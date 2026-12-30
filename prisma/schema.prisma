@@ -32,6 +32,7 @@ model Album {
   photos       Photo[]
   clients      AlbumClient[]
   favourites   Favourite[]
+  guestLink    GuestLink?
 }
 
 model Photo {
@@ -79,4 +80,29 @@ model Favourite {
 
   @@id([userId, photoId])
   @@index([userId, albumId])
+}
+
+/// What a guest link allows. Full resolution includes web size.
+enum GuestPermission {
+  view
+  web
+  full
+}
+
+/// The album's guest link (at most one per album), turned on and set up by the album's client
+/// (or an admin). Guests open /gallery/<slug>?g=<token> without signing in.
+model GuestLink {
+  albumId       String          @id
+  album         Album           @relation(fields: [albumId], references: [id], onDelete: Cascade)
+  /// SHA-256 (hex) of the link's random token. The token itself is never stored.
+  tokenHash     String          @unique
+  /// When the current token was made. "Reset link" makes a new token, so the old link stops working.
+  tokenIssuedAt DateTime        @default(now())
+  /// Off = the link doesn't work (its settings are kept; turning it back on revives the same link)
+  enabled       Boolean         @default(true)
+  permission    GuestPermission @default(view)
+  /// Sets guests can see, by name. Empty = all sets (including ones added later).
+  sets          String[]
+  createdAt     DateTime        @default(now())
+  updatedAt     DateTime        @updatedAt
 }

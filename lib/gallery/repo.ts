@@ -2,8 +2,9 @@
 // Routes and pages only use the functions below, so the storage behind them can change freely.
 import { db } from '../db.ts';
 import { Prisma } from '../generated/prisma/client.ts';
-import type { Album as AlbumRow, Photo as PhotoRow } from '../generated/prisma/client.ts';
-import { defaultDownloadsUntil, isDate } from './policy.ts';
+import type { Album as AlbumRow, GuestLink as GuestLinkRow, Photo as PhotoRow } from '../generated/prisma/client.ts';
+import { hashGuestToken, isGuestToken, newGuestToken } from './guest.ts';
+import { defaultDownloadsUntil, isDate, type GuestPermission } from './policy.ts';
 import { newId, slugify, type Album, type Photo } from './types.ts';
 
 const ymd = (d: Date) => d.toISOString().slice(0, 10);
@@ -237,4 +238,71 @@ export async function addFavourites(userId: string, albumId: string, photoIds: s
     await db().favourite.createMany({ data: found.map((p) => ({ userId, albumId, photoId: p.id })), skipDuplicates: true });
   }
   return listFavourites(userId, albumId);
+}
+
+// ── Guest link (one per album; the client turns it on and sets what guests can do) ──
+
+export type GuestLinkInfo = {
+  enabled: boolean;
+  permission: GuestPermission;
+  /** Sets guests can see; empty = all */
+  sets: string[];
+  /** When the current link was made (changes on reset) */
+  issuedAt: string;
+};
+
+function toGuestLink(r: GuestLinkRow): GuestLinkInfo {
+  return { enabled: r.enabled, permission: r.permission, sets: r.sets, issuedAt: r.tokenIssuedAt.toISOString() };
+}
+
+export async function getGuestLink(albumId: string): Promise<GuestLinkInfo | null> {
+  const r = await db().guestLink.findUnique({ where: { albumId } });
+  return r ? toGuestLink(r) : null;
+}
+
+export type GuestLinkChange = { enabled?: boolean; permission?: GuestPermission; sets?: string[] };
+
+/**
+ * Change the album's guest link; creates it (view only, all sets) the first time. Set names that
+ * aren't in the album are dropped. Returns the token only when a new link was made: it can't be
+ * shown again later, because only its hash is stored.
+ */
+export async function saveGuestLink(albumId: string, change: GuestLinkChange): Promise<{ link: GuestLinkInfo; token?: string }> {
+  const album = await db().album.findUnique({ where: { id: albumId }, select: { sets: true } });
+  if (!album) throw new Error('Album not found');
+  const data = {
+    ...(change.enabled !== undefined ? { enabled: change.enabled } : {}),
+    ...(change.permission !== undefined ? { permission: change.permission } : {}),
+    ...(change.sets !== undefined ? { sets: album.sets.filter((s) => change.sets!.includes(s)) } : {}),
+  };
+  const existing = await db().guestLink.findUnique({ where: { albumId } });
+  if (existing) return { link: toGuestLink(await db().guestLink.update({ where: { albumId }, data })) };
+  const token = newGuestToken();
+  try {
+    const r = await db().guestLink.create({ data: { albumId, tokenHash: hashGuestToken(token), ...data } });
+    return { link: toGuestLink(r), token };
+  } catch (e) {
+    // Made at the same moment by someone else (e.g. a second tab): apply the change to theirs.
+    if (!isUniqueViolation(e)) throw e;
+    return { link: toGuestLink(await db().guestLink.update({ where: { albumId }, data })) };
+  }
+}
+
+/** Give the album a new guest link (turned on). The old link stops working at once. */
+export async function resetGuestLink(albumId: string): Promise<{ link: GuestLinkInfo; token: string }> {
+  const token = newGuestToken();
+  const tokenHash = hashGuestToken(token);
+  const r = await db().guestLink.upsert({
+    where: { albumId },
+    create: { albumId, tokenHash },
+    update: { tokenHash, tokenIssuedAt: new Date(), enabled: true },
+  });
+  return { link: toGuestLink(r), token };
+}
+
+/** The guest link a token belongs to, if it is for this album and switched on. */
+export async function findGuestLink(albumId: string, token: unknown): Promise<GuestLinkInfo | null> {
+  if (!isGuestToken(token)) return null;
+  const r = await db().guestLink.findUnique({ where: { tokenHash: hashGuestToken(token) } });
+  return r && r.enabled && r.albumId === albumId ? toGuestLink(r) : null;
 }

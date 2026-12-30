@@ -142,6 +142,14 @@ STORAGE_DRIVER=local npx next dev -H localhost   # use localhost, not 127.0.0.1,
 
 **Favourites** are saved to the client's account (`Favourite` table), so they follow them to any device. The heart changes at once and is saved in the background (`PUT`/`DELETE /api/gallery/<slug>/favourites/<photoId>`; `GET` lists them). Favourites saved in a browser by the earlier version are moved into the account the first time the client opens the gallery there. "Download all → Favourites" uses the saved list.
 
+**Guest link.** The album's client can share the gallery with family and friends. On the gallery page, *Share with guests* opens the settings (admins see the same settings on the admin album page and can change or turn off any album's link):
+- **On / off.** Off stops the link at once; turning it back on revives the same link.
+- **Guests can:** view only (default), web-size downloads, or full resolution (which includes web size).
+- **Sets guests see:** all (default) or chosen sets.
+- **Reset link:** makes a new link; the old one stops working at once.
+
+Guests open `/gallery/<slug>?g=<token>` without signing in. They see no favourites and no client controls, only the photos of their sets, and download links are signed only for the sizes their link allows. Guest downloads also end with the album's download window. The token is 192 random bits; only its SHA-256 hash is stored (`GuestLink` table, one per album), so the link is shown only when it is made. The browser that made it remembers it so it can be copied again there; on another device, *Reset link* gives a new one. API: `GET/PATCH /api/gallery/<slug>/guest-link`, `POST …/guest-link/reset` (album clients and admins only).
+
 **Download window.** Each album has a "downloads until" date (`Album.downloadsUntil`), set to the day it was created + 90 days (package terms). Seigo can extend or shorten it on the admin album page (`/admin/upload?album=<slug>` → *Downloads until*). Dates are Melbourne dates: downloads stay open until the end of that day. After it, the gallery can still be viewed, but the page offers no downloads ("Downloads ended on … Contact nowaki visuals to extend."), no download links are signed, and `/api/gallery/<slug>/downloads` answers 403. Admins can always download. A link signed just before the end keeps working for up to 2 hours (signed links can't be recalled). The rules live in `lib/gallery/policy.ts`.
 
 ## Still placeholder (search the code for `TODO(`)

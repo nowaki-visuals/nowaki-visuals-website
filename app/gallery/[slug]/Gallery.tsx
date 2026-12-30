@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { GalleryPhoto, GalleryView } from '@/lib/gallery/view';
 import DownloadAll from './DownloadAll';
+import GuestLink from '@/components/GuestLink';
 import Viewer from './Viewer';
 
 type Filter = { kind: 'all' } | { kind: 'set'; set: string } | { kind: 'favs' };
@@ -22,15 +23,14 @@ const onImgLoad = (e: React.SyntheticEvent<HTMLImageElement>) => e.currentTarget
 
 /**
  * Favourites are saved to the client's account, so they follow them across devices.
- * The heart changes at once; the server is told in the background (in order, per photo). If saving
+ * The heart changes at once; the server is told in the background (per photo, latest state wins). If saving
  * fails, the list is reloaded from the server so the page never shows something that wasn't saved.
  */
-function useFavourites(slug: string, albumId: string, initial: string[]) {
+function useFavourites(slug: string, albumId: string, initial: string[], enabled: boolean) {
   const base = `/api/gallery/${encodeURIComponent(slug)}/favourites`;
   const [favs, setFavsState] = useState<Set<string>>(() => new Set(initial));
   const [error, setError] = useState('');
   const current = useRef(favs);
-  const chains = useRef(new Map<string, Promise<unknown>>());
   const busy = useRef(0);
   const failed = useRef(false);
 
@@ -46,6 +46,7 @@ function useFavourites(slug: string, albumId: string, initial: string[]) {
 
   // Favourites saved in this browser before they moved to the account: add them once, then forget them here.
   useEffect(() => {
+    if (!enabled) return;
     const key = `nowaki_favs_${albumId}`;
     let old: unknown;
     try {
@@ -64,20 +65,54 @@ function useFavourites(slug: string, albumId: string, initial: string[]) {
         if (busy.current === 0) setFavs(new Set(ids));
       })
       .catch(() => {});
-  }, [albumId, base, setFavs]);
+  }, [albumId, base, setFavs, enabled]);
 
   // Back on this tab (maybe after favouriting on another device): pick up changes.
   useEffect(() => {
+    if (!enabled) return;
     const onShow = () => document.visibilityState === 'visible' && busy.current === 0 && reload();
     document.addEventListener('visibilitychange', onShow);
     return () => document.removeEventListener('visibilitychange', onShow);
-  }, [reload]);
+  }, [reload, enabled]);
 
   useEffect(() => {
     if (!error) return;
     const t = setTimeout(() => setError(''), 5000);
     return () => clearTimeout(t);
   }, [error]);
+
+  // Latest wanted state per photo. One request per photo at a time; quick repeated taps only send
+  // the final state once the request in flight is done.
+  const wanted = useRef(new Map<string, boolean>());
+  const sending = useRef(new Set<string>());
+
+  const send = useCallback(
+    async (id: string) => {
+      if (sending.current.has(id)) return;
+      sending.current.add(id);
+      busy.current++;
+      let sent: boolean | undefined;
+      try {
+        while (wanted.current.has(id) && wanted.current.get(id) !== sent) {
+          const on = wanted.current.get(id)!;
+          const r = await fetch(`${base}/${encodeURIComponent(id)}`, { method: on ? 'PUT' : 'DELETE', keepalive: true });
+          if (!r.ok) throw new Error(String(r.status));
+          sent = on;
+        }
+      } catch {
+        failed.current = true;
+        setError('Couldn’t save your favourite. Check your connection and try again.');
+      } finally {
+        wanted.current.delete(id);
+        sending.current.delete(id);
+        if (--busy.current === 0 && failed.current) {
+          failed.current = false;
+          reload();
+        }
+      }
+    },
+    [base, reload],
+  );
 
   const toggle = useCallback(
     (id: string) => {
@@ -86,32 +121,19 @@ function useFavourites(slug: string, albumId: string, initial: string[]) {
       if (on) next.add(id);
       else next.delete(id);
       setFavs(next);
-      busy.current++;
-      const run = (chains.current.get(id) ?? Promise.resolve())
-        .then(() => fetch(`${base}/${encodeURIComponent(id)}`, { method: on ? 'PUT' : 'DELETE', keepalive: true }))
-        .then((r) => {
-          if (!r.ok) throw new Error(String(r.status));
-        })
-        .catch(() => {
-          failed.current = true;
-          setError('Couldn’t save your favourite. Check your connection and try again.');
-        })
-        .finally(() => {
-          if (chains.current.get(id) === run) chains.current.delete(id);
-          if (--busy.current === 0 && failed.current) {
-            failed.current = false;
-            reload();
-          }
-        });
-      chains.current.set(id, run);
+      wanted.current.set(id, on);
+      send(id);
     },
-    [base, reload, setFavs],
+    [send, setFavs],
   );
   return { favs, toggle, error };
 }
 
-export default function Gallery({ view, favourites }: { view: GalleryView; favourites: string[] }) {
-  const { favs, toggle, error: favError } = useFavourites(view.slug, view.id, favourites);
+/** `guestToken`: opened through the guest link (no favourites, no client controls). */
+export default function Gallery({ view, favourites, guestToken }: { view: GalleryView; favourites: string[]; guestToken?: string }) {
+  const guest = view.viewer === 'guest';
+  const { favs, toggle, error: favError } = useFavourites(view.slug, view.id, favourites, !guest);
+  const [sharing, setSharing] = useState(false);
   const [filter, setFilter] = useState<Filter>({ kind: 'all' });
   const [open, setOpen] = useState<{ list: GalleryPhoto[]; index: number } | null>(null);
 
@@ -134,7 +156,7 @@ export default function Gallery({ view, favourites }: { view: GalleryView; favou
 
   const cover = view.cover;
   const total = view.photos.length;
-  const downloadsUrl = `/api/gallery/${encodeURIComponent(view.slug)}/downloads`;
+  const downloadsUrl = `/api/gallery/${encodeURIComponent(view.slug)}/downloads${guest && guestToken ? `?g=${encodeURIComponent(guestToken)}` : ''}`;
 
   return (
     <>
@@ -187,20 +209,47 @@ export default function Gallery({ view, favourites }: { view: GalleryView; favou
 
       {/* INTRO */}
       <section className="wrap gl-intro" data-screen-label="02 Intro">
-        <h2 className="h1 rv">Your photos are ready.</h2>
+        <h2 className="h1 rv">{guest ? 'Shared with you.' : 'Your photos are ready.'}</h2>
         <div className="rv d1">
-          <p className="lede">
-            {total} photos, edited and ready to keep. Tap the heart to save your favourites.
-            {!view.downloadsEnded && (
-              <>
-                {' '}
-                Every photo can be downloaded at web size or in full resolution until <b style={{ color: 'var(--fg)' }}>{fmtLong(view.downloadsUntil)}</b>.
-              </>
-            )}
-          </p>
-          {view.downloadsEnded && <DownloadsEnded view={view} />}
+          {guest ? (
+            <p className="lede">
+              {total} photos, shared with you. Tap any photo to see it full screen.
+              {view.downloads !== 'none' && (
+                <>
+                  {' '}
+                  You can download them {view.downloads === 'full' ? 'at web size or in full resolution' : 'at web size'} until{' '}
+                  <b style={{ color: 'var(--fg)' }}>{fmtLong(view.downloadsUntil)}</b>.
+                </>
+              )}
+            </p>
+          ) : (
+            <p className="lede">
+              {total} photos, edited and ready to keep. Tap the heart to save your favourites.
+              {!view.downloadsEnded && (
+                <>
+                  {' '}
+                  Every photo can be downloaded at web size or in full resolution until <b style={{ color: 'var(--fg)' }}>{fmtLong(view.downloadsUntil)}</b>.
+                </>
+              )}
+            </p>
+          )}
+          {view.downloadsEnded && view.guestPermission !== 'view' && <DownloadsEnded view={view} />}
+          {!guest && (
+            <div className="btn-row gl-intro-acts">
+              <button className={`btn light sm${sharing ? ' on' : ''}`} onClick={() => setSharing((x) => !x)} aria-expanded={sharing} aria-controls="guest-link">
+                <i className={`bx ${sharing ? 'bx-x' : 'bx-share-alt'}`}></i>
+                {sharing ? 'Close' : 'Share with guests'}
+              </button>
+            </div>
+          )}
         </div>
       </section>
+
+      {!guest && sharing && (
+        <div className="wrap gl-share" id="guest-link">
+          <GuestLink slug={view.slug} albumId={view.id} sets={view.sets} downloadsUntil={view.downloadsUntil} downloadsEnded={view.downloadsEnded} />
+        </div>
+      )}
 
       {/* STICKY BAR */}
       <div className="gl-bar">
@@ -225,15 +274,17 @@ export default function Gallery({ view, favourites }: { view: GalleryView; favou
             {total > 0 && view.downloads !== 'none' && (
               <DownloadAll view={view} downloadsUrl={downloadsUrl} favs={favs} currentSet={filter.kind === 'set' ? filter.set : null} />
             )}
-            <button
-            className={`gl-favs${filter.kind === 'favs' ? ' on' : ''}`}
-            aria-pressed={filter.kind === 'favs'}
-            onClick={() => choose(filter.kind === 'favs' ? { kind: 'all' } : { kind: 'favs' })}
-          >
-            <i className={`bx ${favs.size ? 'bxs-heart' : 'bx-heart'}`}></i>
-            <span className="gl-favs-label">Favourites</span>
-            <span className="gl-favs-n">{favs.size}</span>
-          </button>
+            {!guest && (
+              <button
+                className={`gl-favs${filter.kind === 'favs' ? ' on' : ''}`}
+                aria-pressed={filter.kind === 'favs'}
+                onClick={() => choose(filter.kind === 'favs' ? { kind: 'all' } : { kind: 'favs' })}
+              >
+                <i className={`bx ${favs.size ? 'bxs-heart' : 'bx-heart'}`}></i>
+                <span className="gl-favs-label">Favourites</span>
+                <span className="gl-favs-n">{favs.size}</span>
+              </button>
+            )}
           </div>
         </div>
       </div>
@@ -273,7 +324,14 @@ export default function Gallery({ view, favourites }: { view: GalleryView; favou
             ) : (
               <div className="gl-grid">
                 {g.photos.map((p, i) => (
-                  <Tile key={p.id} p={p} i={i} fav={favs.has(p.id)} onFav={() => toggle(p.id)} onOpen={() => setOpen({ list: visible, index: visible.indexOf(p) })} />
+                  <Tile
+                    key={p.id}
+                    p={p}
+                    i={i}
+                    fav={favs.has(p.id)}
+                    onFav={guest ? undefined : () => toggle(p.id)}
+                    onOpen={() => setOpen({ list: visible, index: visible.indexOf(p) })}
+                  />
                 ))}
               </div>
             )}
@@ -284,7 +342,7 @@ export default function Gallery({ view, favourites }: { view: GalleryView; favou
           <section className="wrap gl-end center">
             <div className="rv">
               <h2 className="h2">That’s all {total} photos.</h2>
-              <p className="lede">Thank you for having us at your event.</p>
+              <p className="lede">{guest ? 'Photos by nowaki visuals.' : 'Thank you for having us at your event.'}</p>
               <div className="btn-row">
                 <button className="btn light" onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}>
                   <i className="bx bx-up-arrow-alt"></i>Back to top
@@ -310,7 +368,7 @@ export default function Gallery({ view, favourites }: { view: GalleryView; favou
           list={open.list}
           start={open.index}
           favs={favs}
-          onFav={toggle}
+          onFav={guest ? undefined : toggle}
           onClose={() => setOpen(null)}
         />
       )}
@@ -323,7 +381,11 @@ function DownloadsEnded({ view }: { view: GalleryView }) {
   return (
     <p className="gl-ended">
       <i className="bx bx-time-five"></i>
-      {view.viewer === 'admin' ? (
+      {view.viewer === 'guest' ? (
+        <span>
+          Downloads ended on <b>{fmtLong(view.downloadsUntil)}</b>.
+        </span>
+      ) : view.viewer === 'admin' ? (
         <span>
           Downloads ended for clients on <b>{fmtLong(view.downloadsUntil)}</b>. As an admin you can still download.
         </span>
@@ -336,7 +398,7 @@ function DownloadsEnded({ view }: { view: GalleryView }) {
   );
 }
 
-function Tile({ p, i, fav, onFav, onOpen }: { p: GalleryPhoto; i: number; fav: boolean; onFav: () => void; onOpen: () => void }) {
+function Tile({ p, i, fav, onFav, onOpen }: { p: GalleryPhoto; i: number; fav: boolean; onFav?: () => void; onOpen: () => void }) {
   const ar = p.w / p.h;
   return (
     // Justified rows without JavaScript: each tile grows in proportion to its aspect ratio, so
@@ -365,9 +427,11 @@ function Tile({ p, i, fav, onFav, onOpen }: { p: GalleryPhoto; i: number; fav: b
               <i className="bx bx-download"></i>
             </a>
           )}
-          <button className={`gl-act gl-heart${fav ? ' on' : ''}`} onClick={onFav} aria-pressed={fav} aria-label={fav ? 'Remove from favourites' : 'Add to favourites'}>
-            <i className={`bx ${fav ? 'bxs-heart' : 'bx-heart'}`}></i>
-          </button>
+          {onFav && (
+            <button className={`gl-act gl-heart${fav ? ' on' : ''}`} onClick={onFav} aria-pressed={fav} aria-label={fav ? 'Remove from favourites' : 'Add to favourites'}>
+              <i className={`bx ${fav ? 'bxs-heart' : 'bx-heart'}`}></i>
+            </button>
+          )}
         </div>
       </div>
     </div>

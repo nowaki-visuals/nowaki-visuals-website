@@ -1,7 +1,7 @@
 // What the gallery page sends to the browser: photo sizes plus short-lived signed links.
 // Storage keys stay on the server.
 import type { Storage } from '../storage/types.ts';
-import { canSeePhoto, downloadLevel, downloadsOpen, visibleSets, type Access, type DownloadLevel } from './policy.ts';
+import { canSeePhoto, downloadLevel, downloadsOpen, visibleSets, type Access, type DownloadLevel, type GuestPermission } from './policy.ts';
 import type { Album, Photo } from './types.ts';
 
 export type GalleryPhoto = {
@@ -31,6 +31,8 @@ export type GalleryView = {
   /** What this viewer may download now. */
   downloads: DownloadLevel;
   viewer: Access['kind'];
+  /** For guests: what their link allows (before the download window is applied). */
+  guestPermission: GuestPermission | null;
   sets: string[];
   cover: GalleryPhoto | null;
   photos: GalleryPhoto[];
@@ -100,6 +102,7 @@ export async function buildGalleryView(storage: Storage, album: Album, photos: P
     downloadsEnded: !downloadsOpen(album.downloadsUntil, now),
     downloads: level,
     viewer: access.kind,
+    guestPermission: access.kind === 'guest' ? access.permission : null,
     sets,
     cover: view.find((p) => p.id === album.coverPhotoId) ?? view[0] ?? null,
     photos: view,

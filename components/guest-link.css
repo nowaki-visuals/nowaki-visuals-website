@@ -1,0 +1,39 @@
+/* guest link settings (gallery page for the client, admin album page) — scoped under .gk */
+.gk{background:#fff;box-shadow:inset 0 0 0 1px var(--line);padding:clamp(24px,2.4vw,40px)}
+.gk .h3{margin-bottom:8px}
+.gk-head{display:flex;justify-content:space-between;align-items:flex-start;gap:24px}
+.gk-head p{font-size:14px;line-height:1.5;max-width:52ch}
+.gk-switch{flex:none;display:inline-flex;align-items:center;gap:12px;height:46px;padding:0 20px 0 8px;border:0;border-radius:999px;background:var(--surface);color:var(--muted);font-weight:600;font-size:14px;line-height:1;cursor:pointer;transition:background .25s var(--ease),color .25s var(--ease)}
+.gk-knob{position:relative;width:48px;height:30px;border-radius:999px;background:#C9C9C6;transition:background .25s var(--ease)}
+.gk-knob::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.15);transition:transform .3s var(--ease)}
+.gk-switch.on{background:var(--fg);color:#fff}
+.gk-switch.on .gk-knob{background:#fff}
+.gk-switch.on .gk-knob::after{transform:translateX(18px);background:var(--fg)}
+.gk-switch:disabled{opacity:.6;cursor:default}
+.gk-body{display:flex;flex-direction:column;gap:24px;margin-top:28px;padding-top:28px;border-top:1px solid var(--line)}
+.gk-row{display:flex;flex-direction:column;gap:10px}
+.gk-label{font-size:14px;font-weight:600;color:var(--muted)}
+.gk-link{display:flex;gap:10px}
+.gk-link .input{height:46px;padding:0 18px;background:var(--bg);font:500 13px/1 var(--font-mono),'JetBrains Mono',monospace;min-width:0}
+.gk-link .btn{flex:none;padding:0 22px}
+.gk-hint{font-size:13px;line-height:1.5;color:var(--muted)}
+.gk-seg{display:grid;grid-template-columns:repeat(3,1fr);padding:4px;background:var(--bg);border-radius:999px;max-width:560px}
+.gk-seg button{height:38px;padding:0 10px;border:0;border-radius:999px;background:none;color:var(--muted);font-weight:600;font-size:13px;cursor:pointer;white-space:nowrap;transition:background .25s var(--ease),color .25s,box-shadow .25s}
+.gk-seg button.on{background:#fff;color:var(--fg);box-shadow:0 1px 3px rgba(0,0,0,.08),inset 0 0 0 1px var(--line)}
+.gk-sets{display:flex;flex-wrap:wrap;gap:8px}
+.gk-sets button{display:inline-flex;align-items:center;height:38px;padding:0 16px;border:0;border-radius:999px;background:var(--surface);color:var(--muted);font-weight:600;font-size:13px;cursor:pointer;transition:background .25s var(--ease),color .25s}
+.gk-sets button:hover{color:var(--fg)}
+.gk-sets button.on{background:var(--fg);color:#fff}
+.gk button:disabled{cursor:default}
+.gk-reset{flex-direction:row}
+.gk-confirm{display:flex;flex-wrap:wrap;align-items:center;gap:10px;font-size:14px;color:var(--muted)}
+.gk-confirm span{margin-right:6px}
+.gk-yes{background:#B5412F;color:#fff}
+.gk-yes:hover{background:#9A3526}
+.gk-status{min-height:20px;margin-top:14px;font-size:13px;font-weight:600;color:var(--fg)}
+.gk-err{color:#B5412F}
+@media (max-width:720px){
+  .gk-head{flex-direction:column;gap:18px}
+  .gk-link{flex-direction:column}
+  .gk-seg{grid-template-columns:1fr;border-radius:24px}
+}

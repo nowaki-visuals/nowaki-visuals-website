@@ -2,6 +2,8 @@
 
 import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import GuestLink from '@/components/GuestLink';
+import { downloadsOpen } from '@/lib/gallery/policy';
 import AlbumDownloads from './AlbumDownloads';
 import AlbumPhotos from './AlbumPhotos';
 
@@ -426,6 +428,17 @@ export default function Uploader() {
       {album && <AlbumClients key={album.slug} album={album} api={api} onSaved={() => loadAlbums().catch(() => {})} />}
 
       {album && <AlbumDownloads key={`dl-${album.slug}`} album={album} api={api} onSaved={() => loadAlbums().catch(() => {})} />}
+
+      {album && (
+        <GuestLink
+          key={`gk-${album.slug}-${album.downloadsUntil}`}
+          slug={album.slug}
+          albumId={album.id}
+          sets={album.sets}
+          downloadsUntil={album.downloadsUntil}
+          downloadsEnded={!downloadsOpen(album.downloadsUntil)}
+        />
+      )}
 
       {album && <AlbumPhotos slug={album.slug} api={api} refresh={refresh} onChange={() => loadAlbums().catch(() => {})} />}
     </div>

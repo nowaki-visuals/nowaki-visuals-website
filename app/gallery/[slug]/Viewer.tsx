@@ -7,7 +7,8 @@ type Props = {
   list: GalleryPhoto[];
   start: number;
   favs: Set<string>;
-  onFav: (id: string) => void;
+  /** Absent for guests (no favourites). */
+  onFav?: (id: string) => void;
   onClose: () => void;
 };
 
@@ -74,7 +75,7 @@ export default function Viewer({ list, start, favs, onFav, onClose }: Props) {
         else close();
       } else if (e.key === 'ArrowRight') move(1);
       else if (e.key === 'ArrowLeft') move(-1);
-      else if ((e.key === 'f' || e.key === 'F') && !e.metaKey && !e.ctrlKey && p) onFav(p.id);
+      else if ((e.key === 'f' || e.key === 'F') && !e.metaKey && !e.ctrlKey && p && onFav) onFav(p.id);
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
@@ -116,10 +117,12 @@ export default function Viewer({ list, start, favs, onFav, onClose }: Props) {
           <b>{pad(n)}</b>
         </div>
         <div className="gv-tools">
-          <button className={`gv-tool${fav ? ' on' : ''}`} onClick={() => onFav(p.id)} aria-pressed={fav} title="Favourite (F)">
-            <i className={`bx ${fav ? 'bxs-heart' : 'bx-heart'}`}></i>
-            <span>{fav ? 'Saved' : 'Favourite'}</span>
-          </button>
+          {onFav && (
+            <button className={`gv-tool${fav ? ' on' : ''}`} onClick={() => onFav(p.id)} aria-pressed={fav} title="Favourite (F)">
+              <i className={`bx ${fav ? 'bxs-heart' : 'bx-heart'}`}></i>
+              <span>{fav ? 'Saved' : 'Favourite'}</span>
+            </button>
+          )}
           {p.download.web && (
             <div className="gv-dl">
               <button className="gv-tool" onClick={() => setMenu((m) => !m)} aria-expanded={menu} aria-haspopup="menu">
@@ -184,9 +187,11 @@ export default function Viewer({ list, start, favs, onFav, onClose }: Props) {
           <kbd>←</kbd>
           <kbd>→</kbd> browse
         </span>
-        <span>
-          <kbd>F</kbd> favourite
-        </span>
+        {onFav && (
+          <span>
+            <kbd>F</kbd> favourite
+          </span>
+        )}
         <span>
           <kbd>Esc</kbd> close
         </span>
