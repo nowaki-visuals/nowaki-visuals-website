@@ -38,6 +38,10 @@ test('valid enquiry is sent to Resend with the right fields', async () => {
   assert.match(payload.html, /\/assets\/logo-mark\.png/);
 });
 
+test('enquiries go to the main Gmail inbox by default', () => {
+  assert.equal(DEFAULT_TO, 'nowaki.visuals@gmail.com');
+});
+
 test('ENQUIRY_TO and ENQUIRY_FROM override the defaults', async () => {
   const r = fakeResend();
   await handleEnquiry(VALID, { ...ENV, ENQUIRY_TO: 'inbox@example.com', ENQUIRY_FROM: 'Site <a@example.com>' }, r.fn);

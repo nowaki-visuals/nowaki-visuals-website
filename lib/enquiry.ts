@@ -7,9 +7,8 @@
 //   ENQUIRY_TO      optional  Inbox that receives enquiries. Default: DEFAULT_TO below.
 //   ENQUIRY_FROM    optional  Sender; its domain must be verified in Resend.
 
-// TEMPORARY (2026-12-08): enquiries go to website@ while the site is tested.
-// Switch back to 'nowaki.visuals@gmail.com' when confirmed (My Computer (Task) 005).
-export const DEFAULT_TO = 'website@nowakivisuals.com.au';
+// Enquiries go to the business's main inbox.
+export const DEFAULT_TO = 'nowaki.visuals@gmail.com';
 export const DEFAULT_FROM = 'nowaki visuals website <enquiries@nowakivisuals.com.au>';
 // Logo images in the email are loaded from the live site.
 const SITE_URL = 'https://nowakivisuals.com.au';

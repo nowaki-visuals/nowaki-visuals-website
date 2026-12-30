@@ -53,14 +53,14 @@ Old links such as `/contact.html?package=event-story` redirect (308) to `/contac
 
 ## Contact form (Resend)
 
-The form posts to `/api/enquiry`, which emails the enquiry through [Resend](https://resend.com). It goes to `website@nowakivisuals.com.au` (**temporary while testing**; switch `DEFAULT_TO` in `lib/enquiry.ts` back to `nowaki.visuals@gmail.com`), is sent from `enquiries@nowakivisuals.com.au`, and has the client's address as reply-to, so pressing Reply answers the client.
+The form posts to `/api/enquiry`, which emails the enquiry through [Resend](https://resend.com). It goes to `nowaki.visuals@gmail.com` (`DEFAULT_TO` in `lib/enquiry.ts`), is sent from `enquiries@nowakivisuals.com.au`, and has the client's address as reply-to, so pressing Reply answers the client.
 
 Set these in **Vercel → Project → Settings → Environment Variables**:
 
 | Variable | Required | Value |
 |----------|----------|-------|
 | `RESEND_API_KEY` | yes | Resend API key with sending access. Never commit it. |
-| `ENQUIRY_TO` | no | Inbox for enquiries (default currently `website@nowakivisuals.com.au`, temporary) |
+| `ENQUIRY_TO` | no | Inbox for enquiries (default `nowaki.visuals@gmail.com`) |
 | `ENQUIRY_FROM` | no | Sender; its domain must be verified in Resend (default `nowaki visuals website <enquiries@nowakivisuals.com.au>`) |
 
 `nowakivisuals.com.au` must be verified in Resend: its DNS records live at GoDaddy. After changing an environment variable, redeploy for it to take effect.
