@@ -195,8 +195,8 @@ Every grey box is a `<div className="ph">` placeholder. To use a real photo, put
 
 Remove `data-label` once a real image is in. Export photos at about 2400px on the long edge, JPEG ~80% quality, to keep the site fast.
 
-### Private albums: `TODO(gallery)`
-The album password (`nowaki`) in `app/album-detail/AlbumGallery.tsx` is a **demo only**. It's checked in the browser and anyone can bypass it, so never put real client photos behind it. The real gallery is `/gallery/<slug>` (see **Photo galleries** above). The `/album-detail` design page stays until real albums are live.
+### Private albums
+The design's demo album page (`/album-detail`, with a browser-side password) has been removed; `/album-detail` now redirects to `/album`. Client photos live only in the real gallery, `/gallery/<slug>` (see **Photo galleries** above), reached by signing in (`/account`).
 
 ### Testimonials
 `app/Testimonials.tsx` has two "Client testimonial to be supplied." entries.

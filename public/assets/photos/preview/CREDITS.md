@@ -26,16 +26,3 @@ Slots are defined in `lib/preview-photos.ts`.
 | `about-crew.webp` | [stocksnap](https://stocksnap.io/photo/camera-lens-969AHYVSCT) | Camera Lens |
 | `about-portrait.webp` | [stocksnap](https://stocksnap.io/photo/camera-lens-8LC5H9IZIU) | Camera Lens |
 | `cta.webp` | [stocksnap](https://stocksnap.io/photo/still-items-CW6B2XZ75H) | Still Items |
-| `album-cover.webp` | [stocksnap](https://stocksnap.io/photo/bride-groom-ZSG4QPA1QE) | Bride Groom |
-| `album-01.webp` | [stocksnap](https://stocksnap.io/photo/wedding-mass-IOCVP0VTL7) | Wedding Mass |
-| `album-02.webp` | [stocksnap](https://stocksnap.io/photo/bride-groom-HXDO55F695) | Bride Groom |
-| `album-03.webp` | [stocksnap](https://stocksnap.io/photo/juice-cocktails-3YELAUQN98) | Juice Cocktails |
-| `album-04.webp` | [stocksnap](https://stocksnap.io/photo/weddingchairs-wedding-SEQ6XOMRLL) | Weddingchairs Wedding |
-| `album-05.webp` | [stocksnap](https://stocksnap.io/photo/bride-groom-ZCTAYYQSLM) | Bride Groom |
-| `album-06.webp` | [stocksnap](https://stocksnap.io/photo/wedding-marriage-STI3801TYE) | Wedding Marriage |
-| `album-07.webp` | [stocksnap](https://stocksnap.io/photo/bride-wedding-ZWY6ZBRNAM) | Bride Wedding |
-| `album-08.webp` | [stocksnap](https://stocksnap.io/photo/people-man-HB1CUEWMRS) | People Man |
-| `album-09.webp` | [stocksnap](https://stocksnap.io/photo/wine-bottles-6EET364WTB) | Wine Bottles |
-| `album-10.webp` | [stocksnap](https://stocksnap.io/photo/wedding-flowers-GJQGLWOMOY) | Wedding Flowers |
-| `album-11.webp` | [stocksnap](https://stocksnap.io/photo/bride-bridesmaid-NRLASOVURK) | Bride Bridesmaid |
-| `album-12.webp` | [stocksnap](https://stocksnap.io/photo/highheels-fashion-J73OT95ZD6) | Highheels Fashion |

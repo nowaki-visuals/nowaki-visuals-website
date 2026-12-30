@@ -37,7 +37,7 @@ const GROUPS: { id: string; title: string; items: [q: string, a: string][] }[] =
         'Can I get it faster?',
         'Yes — Rush delivery brings the full gallery to 2 business days and the video first cut to 4. Quoted on enquiry.',
       ],
-      ['How do I access my photos?', 'Via a private, password-protected online gallery, available to download for 90 days.'],
+      ['How do I access my photos?', 'Via your own private online gallery: sign in with a one-time code we email you (no password), and download for 90 days.'],
     ],
   },
   {

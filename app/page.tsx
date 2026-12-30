@@ -197,7 +197,7 @@ export default function Home() {
                 <i className="bx bxs-map"></i>Wedding
               </span>
             </div>
-            <Link className="btn" href="/album-detail">
+            <Link className="btn" href="/album">
               Browse Album
             </Link>
           </div>
@@ -237,11 +237,11 @@ export default function Home() {
               <b>06</b>
             </div>
             <h2 className="h1">Latest Work</h2>
-            <p className="lede">Access your photos here! Password will be provided once done.</p>
+            <p className="lede">Client galleries are private: we’ll email you a link when your photos are ready.</p>
           </div>
           <div className="wrap work">
             {LATEST.map((w, i) => (
-              <Link key={w.title} className={`work-row${i % 2 ? ' flip' : ''}`} href="/album-detail">
+              <Link key={w.title} className={`work-row${i % 2 ? ' flip' : ''}`} href="/album">
                 <div className="copy rv">
                   <h3 className="h2">{w.title}</h3>
                   <p className="muted">{w.meta}</p>

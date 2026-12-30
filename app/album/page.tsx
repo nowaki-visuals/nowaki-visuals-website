@@ -6,12 +6,12 @@ import './page.css';
 
 export const metadata = pageMeta(
   'Album',
-  'Private client albums from nowaki visuals. Password provided once your gallery is ready.',
+  'Private client albums from nowaki visuals. We email you a link when your gallery is ready.',
   { path: '/album' },
 );
 
-// TODO(gallery): every album opens the demo /album-detail page. These become real
-// albums from the database when the custom gallery (presigned URLs) is built.
+// Showcase cards (stand-in photos). Each opens the client area: signing in shows that client's own
+// galleries (/account → /gallery/<slug>). The albums themselves are private and never listed here.
 const ALBUMS = [
   { title: 'Seigo’s Friend’s Wedding', cat: 'wedding', tone: '', wide: true, photo: PREVIEW.wedding },
   { title: 'DES CRUISE', cat: 'event', tone: 'mid', wide: false, photo: PREVIEW.cruise },
@@ -28,13 +28,13 @@ export default function Album() {
             <b>01</b>
           </div>
           <h1 className="h1 rv d1">Album</h1>
-          <p className="lede rv d2">Password will be provided once done.</p>
+          <p className="lede rv d2">Private client galleries. We’ll email you a link when your photos are ready; sign in with the email you booked with.</p>
         </section>
 
         <section className="wrap" data-screen-label="02 Album Grid" style={{ paddingBottom: 'var(--sec)' }}>
           <div className="albums" id="albums">
             {ALBUMS.map((a) => (
-              <Link key={a.title} className={`alb rv${a.wide ? ' wide' : ''}`} data-cat={a.cat} href="/album-detail">
+              <Link key={a.title} className={`alb rv${a.wide ? ' wide' : ''}`} data-cat={a.cat} href="/account">
                 <div className="zoom">
                   <div className={`ph ${a.tone}`} data-label="cover">
                     <img src={a.photo.src} alt={a.photo.alt} loading="lazy" decoding="async" />

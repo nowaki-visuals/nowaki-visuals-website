@@ -23,10 +23,4 @@ export const PREVIEW = {
   aboutCrew: ph('about-crew', 'Camera on a dark table'),
   aboutPortrait: ph('about-portrait', 'Close-up of a camera lens'),
   cta: ph('cta', 'Wedding aisle on a beach'),
-  albumCover: ph('album-cover', 'Bride and groom in a garden at night'),
 };
-
-/** Demo album page (/album-detail), in display order. */
-export const ALBUM_PHOTOS: PreviewPhoto[] = Array.from({ length: 12 }, (_, i) =>
-  ph(`album-${String(i + 1).padStart(2, '0')}`, `Wedding photo ${i + 1}`),
-);

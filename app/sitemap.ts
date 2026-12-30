@@ -9,7 +9,6 @@ const PAGES: { path: string; priority: number }[] = [
   { path: '/about', priority: 0.8 },
   { path: '/contact', priority: 0.8 },
   { path: '/album', priority: 0.6 },
-  { path: '/album-detail', priority: 0.5 },
   { path: '/qa', priority: 0.6 },
   { path: '/news', priority: 0.5 },
   { path: '/privacy', priority: 0.2 },

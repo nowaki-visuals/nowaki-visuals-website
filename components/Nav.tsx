@@ -13,9 +13,7 @@ const LINKS: { href: string; label: string }[] = [
   { href: '/news', label: 'News' },
 ];
 
-/** /album-detail counts as the Album section. */
 function isActive(pathname: string, href: string) {
-  if (href === '/album') return pathname === '/album' || pathname.startsWith('/album-detail');
   return pathname === href;
 }
 

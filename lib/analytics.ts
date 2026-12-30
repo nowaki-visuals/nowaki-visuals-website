@@ -18,7 +18,7 @@ export function previousPath(current: string): string | null {
   return null;
 }
 
-/** Short page name for enquiry emails: "/" → "home", "/album-detail" → "album-detail". */
+/** Short page name for enquiry emails: "/" → "home", "/services" → "services". */
 export function pageName(path: string): string {
   const last = path.split('?')[0].split('#')[0].replace(/\/+$/, '').split('/').pop() || '';
   return last.replace(/\.html$/, '') || 'home';
