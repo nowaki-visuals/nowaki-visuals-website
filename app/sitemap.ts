@@ -12,7 +12,6 @@ const PAGES: { path: string; priority: number }[] = [
   { path: '/album-detail', priority: 0.5 },
   { path: '/qa', priority: 0.6 },
   { path: '/news', priority: 0.5 },
-  { path: '/privacy', priority: 0.2 },
 ];
 
 export default function sitemap(): MetadataRoute.Sitemap {

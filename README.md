@@ -49,7 +49,6 @@ Old links such as `/contact.html?package=event-story` redirect (308) to `/contac
 | Title, description, canonical URL, Open Graph and Twitter tags per page | `pageMeta()` in `lib/site.ts`; pass `{ path: '/page' }` |
 | Business details for search engines (schema.org JSON-LD, no street address) | `app/layout.tsx` |
 | 404 page, with nav and footer | `app/not-found.tsx` |
-| Privacy policy (**draft**, to be approved by Seigo), linked from the footer | `app/privacy/page.tsx` |
 
 ## Contact form (Resend)
 
