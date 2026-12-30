@@ -271,7 +271,7 @@ export default function Uploader() {
             {albums.length === 0 && <option value="">No albums yet</option>}
             {albums.map((a) => (
               <option key={a.id} value={a.slug}>
-                {a.title} · {a.clients.length ? a.clients.join(', ') : 'no client yet'} · {a.photoCount} photos
+                {a.title} · {a.clients.length ? a.clients.join(', ') : 'no client yet'} · {a.photoCount} photo{a.photoCount === 1 ? '' : 's'}
               </option>
             ))}
           </select>

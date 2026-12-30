@@ -14,6 +14,7 @@ const fmtDate = (iso: string) =>
 const fmtLong = (iso: string) =>
   new Date(iso + 'T00:00:00Z').toLocaleDateString('en-AU', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
 const pad = (n: number) => String(n).padStart(2, '0');
+const nPhotos = (n: number) => `${n} photo${n === 1 ? '' : 's'}`;
 
 /** Images fade in once loaded. Also catches images that finished loading before React hydrated. */
 export function markLoaded(el: HTMLImageElement | null) {
@@ -197,7 +198,7 @@ export default function Gallery({ view, favourites, guestToken }: { view: Galler
               </span>
               <span className="chip">
                 <i className="bx bxs-image"></i>
-                {total} photos
+                {nPhotos(total)}
               </span>
             </div>
           </div>
@@ -213,7 +214,7 @@ export default function Gallery({ view, favourites, guestToken }: { view: Galler
         <div className="rv d1">
           {guest ? (
             <p className="lede">
-              {total} photos, shared with you. Tap any photo to see it full screen.
+              {nPhotos(total)}, shared with you. Tap any photo to see it full screen.
               {view.downloads !== 'none' && (
                 <>
                   {' '}
@@ -224,7 +225,7 @@ export default function Gallery({ view, favourites, guestToken }: { view: Galler
             </p>
           ) : (
             <p className="lede">
-              {total} photos, edited and ready to keep. Tap the heart to save your favourites.
+              {nPhotos(total)}, edited and ready to keep. Tap the heart to save your favourites.
               {!view.downloadsEnded && (
                 <>
                   {' '}
@@ -312,7 +313,7 @@ export default function Gallery({ view, favourites, guestToken }: { view: Galler
                 )}
                 <h2 className="h2">{g.title}</h2>
               </div>
-              <span className="gl-set-n">{g.photos.length} photos</span>
+              <span className="gl-set-n">{nPhotos(g.photos.length)}</span>
             </div>
             {g.photos.length === 0 ? (
               <div className="gl-empty small">
@@ -341,7 +342,7 @@ export default function Gallery({ view, favourites, guestToken }: { view: Galler
         {total > 0 && (
           <section className="wrap gl-end center">
             <div className="rv">
-              <h2 className="h2">That’s all {total} photos.</h2>
+              <h2 className="h2">{total === 1 ? 'That’s the one photo.' : `That’s all ${total} photos.`}</h2>
               <p className="lede">{guest ? 'Photos by nowaki visuals.' : 'Thank you for having us at your event.'}</p>
               <div className="btn-row">
                 <button className="btn light" onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}>

@@ -193,13 +193,13 @@ export default function DownloadAll({ view, downloadsUrl, favs, currentSet }: { 
                 <span style={{ transform: `scaleX(${pct})` }}></span>
               </div>
               <div className="gl-job-meta">
-                {progress.files} of {progress.totalFiles} photos · {formatBytes(progress.bytes)} of {formatBytes(progress.totalBytes)}
+                {progress.files} of {progress.totalFiles} photo{progress.totalFiles === 1 ? '' : 's'} · {formatBytes(progress.bytes)} of {formatBytes(progress.totalBytes)}
                 {multi && ` · part ${job.part + 1} of ${job.parts.length}`}
               </div>
             </>
           )}
           {job.status === 'running' && <p className="gl-job-note">Keep this page open until it finishes.</p>}
-          {job.status === 'done' && <p className="gl-job-note">All {progress.totalFiles} photos are saved. Check your Downloads folder{job.mode === 'stream' ? ' (or wherever you chose to save it)' : ''}.</p>}
+          {job.status === 'done' && <p className="gl-job-note">{progress.totalFiles === 1 ? 'The photo is saved.' : `All ${progress.totalFiles} photos are saved.`} Check your Downloads folder{job.mode === 'stream' ? ' (or wherever you chose to save it)' : ''}.</p>}
           {job.status === 'error' && <p className="gl-job-note err">{job.error}</p>}
           <div className="gl-job-acts">
             {job.status === 'ready' && (
