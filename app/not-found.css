@@ -1,0 +1,5 @@
+/* 404 page — scoped under .pg-404 so its rules can't leak into other pages */
+.pg-404{
+    .page-hero{padding-bottom:var(--sec)}
+    .lede{margin-bottom:50px}
+}
