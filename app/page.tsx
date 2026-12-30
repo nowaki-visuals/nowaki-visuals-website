@@ -10,7 +10,7 @@ import './page.css';
 export const metadata = pageMeta(
   'nowaki visuals — Identity in Focus',
   'Event photography and videography in Naarm (Melbourne) by nowaki visuals. Fixed-price packages, 15 preview photos by the next business day.',
-  { absolute: true },
+  { absolute: true, path: '/' },
 );
 
 const LATEST = [

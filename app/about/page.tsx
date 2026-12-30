@@ -6,6 +6,7 @@ import './page.css';
 export const metadata = pageMeta(
   'About',
   'About nowaki visuals — an emerging photography business based in Naarm, founded by Seigo Suzuki.',
+  { path: '/about' },
 );
 
 export default function About() {

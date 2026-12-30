@@ -6,6 +6,7 @@ import './page.css';
 export const metadata = pageMeta(
   'Services',
   'Photography and videography packages for events in Melbourne: Event Story, Event Essentials and custom quotes. How booking works.',
+  { path: '/services' },
 );
 
 const STEPS = [

@@ -2,7 +2,9 @@ import { pageMeta, SITE } from '@/lib/site';
 import ContactForm from './ContactForm';
 import './page.css';
 
-export const metadata = pageMeta('Enquire', 'Tell us about your event and nowaki visuals will prepare a personal quote.');
+export const metadata = pageMeta('Enquire', 'Tell us about your event and nowaki visuals will prepare a personal quote.', {
+  path: '/contact',
+});
 
 const INFO = [
   { lbl: 'Email', val: SITE.email, href: `mailto:${SITE.email}`, icon: 'bx-envelope' },

@@ -6,6 +6,15 @@ const OLD_PAGES = ['about', 'services', 'album', 'album-detail', 'qa', 'news', '
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  // The vendored icon font lives under a versioned folder, so browsers may cache it for a year.
+  async headers() {
+    return [
+      {
+        source: '/vendor/boxicons-2.1.4/:path*',
+        headers: [{ key: 'Cache-Control', value: 'public, max-age=31536000, immutable' }],
+      },
+    ];
+  },
   async redirects() {
     return [
       { source: '/index.html', destination: '/', permanent: true },

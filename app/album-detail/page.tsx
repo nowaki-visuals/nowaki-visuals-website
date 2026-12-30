@@ -4,7 +4,9 @@ import { pageMeta } from '@/lib/site';
 import AlbumGallery from './AlbumGallery';
 import './page.css';
 
-export const metadata = pageMeta('Seigo’s Friend’s Wedding', 'Private client album by nowaki visuals.');
+export const metadata = pageMeta('Seigo’s Friend’s Wedding', 'Private client album by nowaki visuals.', {
+  path: '/album-detail',
+});
 
 export default function AlbumDetail() {
   return (

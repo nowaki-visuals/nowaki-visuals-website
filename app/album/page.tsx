@@ -7,6 +7,7 @@ import './page.css';
 export const metadata = pageMeta(
   'Album',
   'Private client albums from nowaki visuals. Password provided once your gallery is ready.',
+  { path: '/album' },
 );
 
 // TODO(gallery): every album opens the demo /album-detail page. These become real

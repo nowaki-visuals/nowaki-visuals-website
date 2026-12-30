@@ -3,7 +3,9 @@ import { pageMeta } from '@/lib/site';
 import NewsList, { type Notice } from './NewsList';
 import './page.css';
 
-export const metadata = pageMeta('News', 'Notices from nowaki visuals — closures, pricing and booking updates.');
+export const metadata = pageMeta('News', 'Notices from nowaki visuals — closures, pricing and booking updates.', {
+  path: '/news',
+});
 
 // Edit notices here, newest first. cat = closure | pricing | update. The weekday is worked out from the date.
 // TODO(content): sample notices, replace with real ones.

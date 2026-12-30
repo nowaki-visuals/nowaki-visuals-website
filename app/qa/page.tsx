@@ -3,7 +3,9 @@ import { pageMeta } from '@/lib/site';
 import QaNav from './QaNav';
 import './page.css';
 
-export const metadata = pageMeta('Q&A', 'Questions about booking, delivery, files and usage with nowaki visuals.');
+export const metadata = pageMeta('Q&A', 'Questions about booking, delivery, files and usage with nowaki visuals.', {
+  path: '/qa',
+});
 
 const GROUPS: { id: string; title: string; items: [q: string, a: string][] }[] = [
   {
