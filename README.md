@@ -99,20 +99,34 @@ It also makes a ~20 px blurred preview, which is shown while the photo loads. Th
 | `GUEST_LINK_SECRET` | A long random string (e.g. `openssl rand -base64 48`) that guest links are made from. Seigo adds it in Vercel; changing it changes every guest link. Without it, guest links are off in production (development uses a fixed dev-only value). |
 | `STORAGE_DRIVER` | Optional. `local` stores in `.data/storage/` (development only). Default: Wasabi if `S3_BUCKET` is set. |
 
-**Wasabi bucket CORS.** The browser uploads directly to the bucket, so the bucket must allow it. In the Wasabi console, open the bucket → Settings → CORS and set:
+**Wasabi bucket CORS.** The browser uploads directly to the bucket and builds "Download all" zips from it, so the bucket must allow both. In the Wasabi console, open the bucket → Settings → **Permissions** → **Cross-Origin Resource Sharing (CORS)** and save this (the editor takes JSON; it rejects the older XML form):
 
-```xml
-<CORSConfiguration>
-  <CORSRule>
-    <AllowedOrigin>https://nowakivisuals.com.au</AllowedOrigin>
-    <AllowedOrigin>http://localhost:3000</AllowedOrigin>
-    <AllowedMethod>PUT</AllowedMethod>
-    <AllowedMethod>GET</AllowedMethod>
-    <AllowedHeader>*</AllowedHeader>
-    <MaxAgeSeconds>3000</MaxAgeSeconds>
-  </CORSRule>
-</CORSConfiguration>
+```json
+[
+  {
+    "AllowedOrigins": ["https://nowakivisuals.com.au", "http://localhost:3001"],
+    "AllowedMethods": ["PUT", "GET"],
+    "AllowedHeaders": ["*"],
+    "MaxAgeSeconds": 3000
+  }
+]
 ```
+
+`localhost:3001` is for local development (port 3000 is often taken on the dev laptop). Vercel preview URLs are not listed, so uploads on a preview deployment are blocked by the browser; test uploads locally or on the live domain.
+
+**The bucket (set up 2026-12-30).** `nowaki-galleries`, Wasabi Sydney (`ap-southeast-2`), private, versioning, Object Lock and logging off. The website uses the API-only user `nowaki-website` with the policy `nowaki-galleries-website`, which allows only this bucket:
+
+```json
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    { "Effect": "Allow", "Action": ["s3:ListBucket", "s3:GetBucketLocation"], "Resource": "arn:aws:s3:::nowaki-galleries" },
+    { "Effect": "Allow", "Action": ["s3:GetObject", "s3:PutObject", "s3:DeleteObject"], "Resource": "arn:aws:s3:::nowaki-galleries/*" }
+  ]
+}
+```
+
+`s3:ListBucket` is needed so a missing file answers 404 (the app treats that as "gone"); without it Wasabi answers 403.
 
 **Database.** Albums, photos and (soon) client access live in Postgres on Neon (AWS Sydney); Vercel functions run in Sydney too (`vercel.json` → `syd1`). The schema is `prisma/schema.prisma`. After changing it, run `npx prisma migrate dev --name <what-changed>` to create a migration in `prisma/migrations/`, and commit it. `npm run db:migrate` applies migrations to the database in `DATABASE_URL_UNPOOLED`. Run it against production before deploying code that needs a new migration. The Prisma client is generated into `lib/generated/` (not committed) on `npm install` and `npm run build`.
 
