@@ -26,6 +26,7 @@ export default function Footer() {
             <Link href="/album">Album</Link>
             <Link href="/qa">Q&amp;A</Link>
             <Link href="/news">News</Link>
+            <Link href="/sign-in">Client login</Link>
           </div>
           <div className="foot-col">
             <h4>Contact</h4>

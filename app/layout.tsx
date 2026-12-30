@@ -1,3 +1,4 @@
+import { ClerkProvider } from '@clerk/nextjs';
 import type { Metadata, Viewport } from 'next';
 import { Inter, JetBrains_Mono } from 'next/font/google';
 import Nav from '@/components/Nav';
@@ -62,10 +63,12 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(BUSINESS_JSON_LD).replace(/</g, '\\u003c') }}
         />
-        <Nav />
-        {children}
-        <Footer />
-        <SiteEffects />
+        <ClerkProvider>
+          <Nav />
+          {children}
+          <Footer />
+          <SiteEffects />
+        </ClerkProvider>
       </body>
     </html>
   );
