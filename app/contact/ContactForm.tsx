@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { Fragment, useEffect, useRef, useState } from 'react';
-import { pageName, previousPath, track } from '@/lib/analytics';
+import { pageName, previousPath } from '@/lib/analytics';
 import { PACKAGES, type PackageId } from '@/lib/packages';
 import { SITE } from '@/lib/site';
 
@@ -76,12 +76,6 @@ export default function ContactForm() {
       });
       const out = await r.json().catch(() => ({}));
       if (!r.ok) throw new Error(out.error || 'Sorry — your enquiry could not be sent.');
-      track({
-        event: 'enquiry_submit',
-        package: data.package,
-        source_package: data.source_package || 'none',
-        source_page: data.source_page,
-      });
       setDone(true);
     } catch (e2) {
       setErr(e2 instanceof TypeError ? 'Sorry — we couldn’t reach the server.' : (e2 as Error).message);

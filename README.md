@@ -27,7 +27,7 @@ The contact form needs `RESEND_API_KEY` to actually send. Without it, the form s
 | `app/<page>/page.tsx` | About, Services, Album, Album detail, Q&A, News, Contact |
 | `app/<page>/page.css` | That page's own styles, scoped under `.pg-<page>` so they can't affect other pages |
 | `app/api/enquiry/route.ts` | `POST /api/enquiry`, the contact form's endpoint |
-| `components/` | Nav, Footer, CTA band, package cards, slider, site-wide effects (scroll reveal, analytics clicks) |
+| `components/` | Nav, Footer, CTA band, package cards, slider, site-wide effects (scroll reveal, in-app page history for enquiries) |
 | `lib/site.ts` | **Phone, email, socials, ABN**, and per-page title/description helper |
 | `lib/packages.ts` | **Package names, prices and inclusions** (shown on Home and Services) |
 | `lib/booking.ts` | **Cal.com booking** (`CAL_LINK` username, `PACKAGE_EVENTS` event per package). Each card's "Book here" opens that event's calendar in a pop-up (`components/BookButton.tsx`; Custom = free 15-minute call); "Enquire now" goes to the contact form. Empty `CAL_LINK` = booking off: cards show only "Enquire now" |

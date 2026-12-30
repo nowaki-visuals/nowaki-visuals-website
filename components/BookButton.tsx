@@ -2,7 +2,6 @@
 
 import { getCalApi } from '@calcom/embed-react';
 import { useEffect, type ReactNode } from 'react';
-import { pageName, track } from '@/lib/analytics';
 
 // The calendar renders inside a Cal.com iframe, so it can't read app/site.css. These mirror its tokens.
 const TOKENS = {
@@ -67,8 +66,6 @@ type Props = {
   /** Full Cal.com link, e.g. 'nowaki-visuals-booking/event-story' (see calLinkFor in lib/booking.ts). */
   calLink: string;
   className?: string;
-  /** Package id, for the analytics event. */
-  source: string;
   children: ReactNode;
 };
 
@@ -78,7 +75,7 @@ type Props = {
  * pages without a button never load it. Cal.com handles clicks through the data-cal-*
  * attributes; a click before its script has arrived is queued and opens once it loads.
  */
-export default function BookButton({ calLink, className, source, children }: Props) {
+export default function BookButton({ calLink, className, children }: Props) {
   useEffect(() => {
     const load = () => void calFor(calLink);
     if ('requestIdleCallback' in window) {
@@ -97,7 +94,6 @@ export default function BookButton({ calLink, className, source, children }: Pro
       data-cal-namespace={namespaceFor(calLink)}
       data-cal-config={CONFIG}
       onClick={() => {
-        track({ event: 'book_click', package: source, source_page: pageName(window.location.pathname) });
         // Once Cal's script has run it opens the pop-up from the data-cal-* attributes itself.
         if (!calScriptRan()) {
           calFor(calLink).then((cal) => cal('modal', { calLink, config: JSON.parse(CONFIG) }));

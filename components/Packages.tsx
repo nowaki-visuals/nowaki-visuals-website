@@ -51,7 +51,7 @@ export default function Packages() {
             if (!calLink) return enquire(btn);
             return (
               <div className="pkg-btns">
-                <BookButton className={btn} calLink={calLink} source={p.id}>
+                <BookButton className={btn} calLink={calLink}>
                   Book here
                 </BookButton>
                 {enquire('btn ghost')}

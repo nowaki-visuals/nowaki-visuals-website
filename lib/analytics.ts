@@ -1,15 +1,5 @@
-// Browser-only helpers: analytics events (window.dataLayer) and in-app page history.
-
-declare global {
-  interface Window {
-    dataLayer?: Record<string, unknown>[];
-  }
-}
-
-export function track(event: Record<string, unknown>) {
-  window.dataLayer = window.dataLayer || [];
-  window.dataLayer.push(event);
-}
+// Browser-only helpers: in-app page history, so an enquiry email can say which page it came from.
+// Nothing here is sent anywhere except with the enquiry itself (no analytics, no trackers).
 
 /** Paths visited in this tab via in-app (client-side) navigation, oldest first. */
 const visited: string[] = [];
