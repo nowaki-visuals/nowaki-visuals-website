@@ -1,3 +1,5 @@
+import Link from 'next/link';
+import { BOOKING_ENABLED } from '@/lib/booking';
 import { pageMeta, SITE } from '@/lib/site';
 import ContactForm from './ContactForm';
 import './page.css';
@@ -23,6 +25,14 @@ export default function Contact() {
           <b>01</b>
         </div>
         <h1 className="h1 rv d1">Tell us about your event.</h1>
+        {BOOKING_ENABLED && (
+          <p className="book-alt rv d2">
+            Prefer to pick a time?{' '}
+            <Link href="/book">
+              Book online <i className="bx bx-right-arrow-alt" aria-hidden="true"></i>
+            </Link>
+          </p>
+        )}
       </section>
 
       <section className="wrap" data-screen-label="02 Form" style={{ paddingBottom: 'var(--sec)' }}>
