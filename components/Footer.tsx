@@ -40,6 +40,11 @@ export default function Footer() {
         <div className="foot-bottom">
           © 2026 nowaki visuals. All rights reserved.
           <div style={{ marginTop: 12, fontSize: 13, fontWeight: 400, color: 'var(--dim)' }}>{SITE.legal}</div>
+          <div style={{ marginTop: 4, fontSize: 13, fontWeight: 400, color: 'var(--dim)' }}>
+            <Link className="foot-privacy" href="/privacy">
+              Privacy
+            </Link>
+          </div>
         </div>
       </div>
     </footer>

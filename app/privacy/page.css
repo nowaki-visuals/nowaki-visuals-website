@@ -1,0 +1,14 @@
+/* privacy page — scoped under .pg-privacy so its rules can't leak into other pages */
+.pg-privacy{
+    .updated{display:block;margin-top:12px;color:var(--dim);font-size:14px;font-weight:600}
+    .policy{max-width:900px}
+    .policy h2{margin:72px 0 24px}
+    .policy h2:first-child{margin-top:0}
+    .policy p,.policy li{color:var(--muted)}
+    .policy p + p{margin-top:16px}
+    .policy b{color:var(--fg);font-weight:600}
+    .policy ul{list-style:none;border-top:1px solid var(--line)}
+    .policy li{padding:16px 0;border-bottom:1px solid var(--line)}
+    .policy a{color:var(--fg);text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:1px}
+    .policy a:hover{text-decoration-thickness:2px}
+}
