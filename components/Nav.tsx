@@ -63,10 +63,14 @@ export default function Nav() {
           {/* Only signed-in clients and Seigo see this; the public site looks unchanged. */}
           <Show when="signed-in">
             <UserButton>
-              {isAdmin && (
+              {isAdmin ? (
                 <UserButton.MenuItems>
                   <UserButton.Link label="Clients & albums" labelIcon={<i className="bx bx-grid-alt" />} href="/admin" />
                   <UserButton.Link label="Upload photos" labelIcon={<i className="bx bx-cloud-upload" />} href="/admin/upload" />
+                </UserButton.MenuItems>
+              ) : (
+                <UserButton.MenuItems>
+                  <UserButton.Link label="Your galleries" labelIcon={<i className="bx bx-images" />} href="/account" />
                 </UserButton.MenuItems>
               )}
             </UserButton>

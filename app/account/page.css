@@ -1,0 +1,13 @@
+/* client "Your galleries" page — scoped under .pg-account */
+.pg-account{
+  .acc-empty{max-width:640px;color:var(--muted);font-size:17px;line-height:1.6}
+  .acc-empty a{text-decoration:underline;color:var(--fg)}
+  .acc-list{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
+  .acc-list a{display:flex;align-items:center;justify-content:space-between;gap:24px;padding:24px 12px;border-bottom:1px solid var(--line);color:inherit;transition:background .25s var(--ease)}
+  .acc-list a:hover{background:var(--surface)}
+  .acc-title{display:flex;flex-direction:column;gap:6px;min-width:0}
+  .acc-title b{font-size:var(--h4);font-weight:600;line-height:1.25}
+  .acc-title small{color:var(--muted);font-size:14px}
+  .acc-open{display:inline-flex;align-items:center;gap:6px;font-size:14px;font-weight:600;color:var(--muted);white-space:nowrap}
+  .acc-list a:hover .acc-open{color:var(--fg)}
+}

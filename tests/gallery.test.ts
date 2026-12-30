@@ -315,3 +315,16 @@ test('guest link is removed with its album', { skip: skipWithoutDb }, async () =
   await db().album.delete({ where: { id: a.id } });
   assert.equal(await db().guestLink.count({ where: { albumId: a.id } }), 0);
 });
+
+test('a client sees only their own albums, newest first, by any verified email', { skip: skipWithoutDb }, async () => {
+  const older = await repo.createAlbum({ title: 'Client Older', date: '2026-10-01', category: 'Wedding', sets: [] });
+  const newer = await repo.createAlbum({ title: 'Client Newer', date: '2026-11-01', category: 'Party', sets: [] });
+  const other = await repo.createAlbum({ title: 'Someone Else', date: '2026-12-01', category: 'Party', sets: [] });
+  await repo.setAlbumClients(older.id, ['pat@example.com']);
+  await repo.setAlbumClients(newer.id, ['Pat.Work@Example.com']);
+  await repo.setAlbumClients(other.id, ['sam@example.com']);
+  const mine = await repo.listClientAlbums(['PAT@example.com', 'pat.work@example.com']);
+  assert.deepEqual(mine.map((a) => a.slug), [newer.slug, older.slug]);
+  assert.deepEqual(await repo.listClientAlbums([]), []);
+  assert.deepEqual(await repo.listClientAlbums(['nobody@example.com']), []);
+});

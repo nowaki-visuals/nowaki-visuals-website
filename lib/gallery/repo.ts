@@ -210,6 +210,16 @@ export async function isAlbumClient(albumId: string, emails: string[]): Promise<
   return (await db().albumClient.count({ where: { albumId, email: { in: emails.map((e) => e.toLowerCase()) } } })) > 0;
 }
 
+/** Albums the person is a client of (by verified email), newest event first. */
+export async function listClientAlbums(emails: string[]): Promise<Album[]> {
+  if (!emails.length) return [];
+  const rows = await db().album.findMany({
+    where: { clients: { some: { email: { in: emails.map((e) => e.toLowerCase()) } } } },
+    orderBy: [{ date: 'desc' }, { createdAt: 'desc' }],
+  });
+  return rows.map(toAlbum);
+}
+
 // ── Favourites (per signed-in person, synced across their devices) ───────────
 
 /** Ids of the photos this person has favourited in the album. */

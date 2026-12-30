@@ -68,3 +68,14 @@ export function visibleSets(access: Access, albumSets: string[]): string[] {
 export function canSeePhoto(access: Access, photo: { set: string }): boolean {
   return access.kind !== 'guest' || access.sets.length === 0 || access.sets.includes(photo.set);
 }
+
+/**
+ * Where someone lands after signing in (/account): admins go to their album list, a client with
+ * exactly one gallery goes straight to it. Returns null when they should see the list page instead
+ * (no galleries yet, or more than one).
+ */
+export function afterSignIn(admin: boolean, albumSlugs: string[]): string | null {
+  if (admin) return '/admin';
+  if (albumSlugs.length === 1) return `/gallery/${albumSlugs[0]}`;
+  return null;
+}

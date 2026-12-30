@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { addDays, canSeePhoto, defaultDownloadsUntil, downloadLevel, downloadsOpen, isDate, today, visibleSets } from '../lib/gallery/policy.ts';
+import { addDays, afterSignIn, canSeePhoto, defaultDownloadsUntil, downloadLevel, downloadsOpen, isDate, today, visibleSets } from '../lib/gallery/policy.ts';
 
 // 2026-12-30 23:30 in Melbourne (AEDT, UTC+11) is 12:30 UTC.
 const lateOn30th = new Date('2026-12-30T12:30:00Z');
@@ -47,4 +47,12 @@ test('guests see only their sets; empty list = all', () => {
   assert.equal(canSeePhoto(some, { set: 'Portraits' }), false);
   assert.equal(canSeePhoto(some, { set: 'Ceremony' }), true);
   assert.equal(canSeePhoto({ kind: 'admin' }, { set: 'Portraits' }), true);
+});
+
+test('after sign-in: admins to /admin, a one-gallery client straight to it, others to the list', () => {
+  assert.equal(afterSignIn(true, []), '/admin');
+  assert.equal(afterSignIn(true, ['a', 'b']), '/admin');
+  assert.equal(afterSignIn(false, ['mia-jonah']), '/gallery/mia-jonah');
+  assert.equal(afterSignIn(false, []), null);
+  assert.equal(afterSignIn(false, ['a', 'b']), null);
 });
