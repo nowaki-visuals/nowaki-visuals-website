@@ -96,8 +96,9 @@ export default function Privacy() {
           <p>
             This site uses no analytics or advertising trackers. It uses only essential cookies: Clerk, our sign-in
             provider, sets sign-in and security cookies on every page (so the menu knows whether you’re signed in to
-            your gallery), and Cal.com sets a security cookie when its booking calendar loads. Stripe sets its own
-            essential and security cookies on its payment pages.
+            your gallery). On pages with a Book here button (Home and Services), Cal.com, our booking provider, loads
+            its booking calendar in the background as the page opens, and sets a security cookie, even if you don’t
+            click the button. Stripe sets its own essential and security cookies on its payment pages.
           </p>
 
           <h2 className="h3">Your rights</h2>
