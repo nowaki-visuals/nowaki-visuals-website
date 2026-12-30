@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { GalleryPhoto, GalleryView } from '@/lib/gallery/view';
 import DownloadAll from './DownloadAll';
+import { freshDownload, useFreshLinks, type FreshLinks } from './fresh';
 import GuestLink from '@/components/GuestLink';
 import Viewer from './Viewer';
 
@@ -137,6 +138,7 @@ export default function Gallery({ view, favourites, guestToken }: { view: Galler
   const [sharing, setSharing] = useState(false);
   const [filter, setFilter] = useState<Filter>({ kind: 'all' });
   const [open, setOpen] = useState<{ list: GalleryPhoto[]; index: number } | null>(null);
+  const fresh = useFreshLinks(view);
 
   const favList = useMemo(() => view.photos.filter((p) => favs.has(p.id)), [view.photos, favs]);
   const groups = useMemo(() => {
@@ -158,6 +160,9 @@ export default function Gallery({ view, favourites, guestToken }: { view: Galler
   const cover = view.cover;
   const total = view.photos.length;
   const downloadsUrl = `/api/gallery/${encodeURIComponent(view.slug)}/downloads${guest && guestToken ? `?g=${encodeURIComponent(guestToken)}` : ''}`;
+  // The open viewer shows the latest copy of each photo, so refreshed links reach it too.
+  const byId = useMemo(() => new Map(view.photos.map((p) => [p.id, p])), [view.photos]);
+  const openList = useMemo(() => open?.list.map((p) => byId.get(p.id) ?? p) ?? [], [open, byId]);
 
   return (
     <>
@@ -177,6 +182,7 @@ export default function Gallery({ view, favourites, guestToken }: { view: Galler
                 fetchPriority="high"
                 ref={markLoaded}
                 onLoad={onImgLoad}
+                onError={fresh.onImgError}
               />
             </>
           )}
@@ -332,6 +338,8 @@ export default function Gallery({ view, favourites, guestToken }: { view: Galler
                     fav={favs.has(p.id)}
                     onFav={guest ? undefined : () => toggle(p.id)}
                     onOpen={() => setOpen({ list: visible, index: visible.indexOf(p) })}
+                    fresh={fresh}
+                    downloadsUrl={downloadsUrl}
                   />
                 ))}
               </div>
@@ -366,11 +374,13 @@ export default function Gallery({ view, favourites, guestToken }: { view: Galler
 
       {open && (
         <Viewer
-          list={open.list}
+          list={openList}
           start={open.index}
           favs={favs}
           onFav={guest ? undefined : toggle}
           onClose={() => setOpen(null)}
+          fresh={fresh}
+          downloadsUrl={downloadsUrl}
         />
       )}
     </>
@@ -399,7 +409,7 @@ function DownloadsEnded({ view }: { view: GalleryView }) {
   );
 }
 
-function Tile({ p, i, fav, onFav, onOpen }: { p: GalleryPhoto; i: number; fav: boolean; onFav?: () => void; onOpen: () => void }) {
+function Tile({ p, i, fav, onFav, onOpen, fresh, downloadsUrl }: { p: GalleryPhoto; i: number; fav: boolean; onFav?: () => void; onOpen: () => void; fresh: FreshLinks; downloadsUrl: string }) {
   const ar = p.w / p.h;
   return (
     // Justified rows without JavaScript: each tile grows in proportion to its aspect ratio, so
@@ -420,11 +430,12 @@ function Tile({ p, i, fav, onFav, onOpen }: { p: GalleryPhoto; i: number; fav: b
           decoding="async"
           ref={markLoaded}
           onLoad={onImgLoad}
+          onError={fresh.onImgError}
         />
         <button className="gl-open" onClick={onOpen} aria-label={`Open photo ${i + 1}`}></button>
         <div className="gl-acts">
           {p.download.web && (
-            <a className="gl-act gl-dl" href={p.download.web} aria-label="Download web size" title="Download (web size)">
+            <a className="gl-act gl-dl" href={p.download.web} onClick={freshDownload(fresh, downloadsUrl, p.id, 'web')} aria-label="Download web size" title="Download (web size)">
               <i className="bx bx-download"></i>
             </a>
           )}

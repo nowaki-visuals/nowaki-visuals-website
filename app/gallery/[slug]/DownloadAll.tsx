@@ -33,6 +33,10 @@ export default function DownloadAll({ view, downloadsUrl, favs, currentSet }: { 
   const prog = useRef(progress);
   const getUrl = useRef<ReturnType<typeof linkSource> | null>(null);
   const loadedAt = useRef(Date.now());
+  // The page refreshes its signed links when they get old (./fresh.ts): a new view means new links.
+  useEffect(() => {
+    loadedAt.current = Date.now();
+  }, [view]);
 
   useEffect(() => setStreams(canStreamToDisk()), []);
 

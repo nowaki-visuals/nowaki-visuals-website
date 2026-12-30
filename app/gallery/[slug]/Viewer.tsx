@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { GalleryPhoto } from '@/lib/gallery/view';
+import { freshDownload, type FreshLinks } from './fresh';
 
 type Props = {
   list: GalleryPhoto[];
@@ -10,6 +11,10 @@ type Props = {
   /** Absent for guests (no favourites). */
   onFav?: (id: string) => void;
   onClose: () => void;
+  /** Keeps signed links fresh (./fresh.ts). */
+  fresh: FreshLinks;
+  /** The gallery's downloads API, for a fresh download link once the page's links are old. */
+  downloadsUrl: string;
 };
 
 const pad = (n: number) => String(n).padStart(2, '0');
@@ -19,7 +24,7 @@ const CLOSE_MS = 350;
  * Full-screen photo viewer, in the site's light lightbox style.
  * Arrow keys / swipe to move, F to favourite, Esc to close. Neighbouring photos are preloaded.
  */
-export default function Viewer({ list, start, favs, onFav, onClose }: Props) {
+export default function Viewer({ list, start, favs, onFav, onClose, fresh, downloadsUrl }: Props) {
   const [index, setIndex] = useState(start);
   const [dir, setDir] = useState<1 | -1>(1);
   const [shown, setShown] = useState(false); // drives the open/close fade
@@ -131,12 +136,12 @@ export default function Viewer({ list, start, favs, onFav, onClose }: Props) {
               </button>
               {menu && (
                 <div className="gv-menu" role="menu" onClick={() => setMenu(false)}>
-                  <a role="menuitem" href={p.download.web}>
+                  <a role="menuitem" href={p.download.web} onClick={freshDownload(fresh, downloadsUrl, p.id, 'web')}>
                     <b>Web size</b>
                     <span>JPEG · up to 2400 px · for sharing</span>
                   </a>
                   {p.download.original && (
-                    <a role="menuitem" href={p.download.original}>
+                    <a role="menuitem" href={p.download.original} onClick={freshDownload(fresh, downloadsUrl, p.id, 'original')}>
                       <b>Full resolution</b>
                       <span>
                         Original · {p.w} × {p.h} · {p.download.originalMb} MB
@@ -168,6 +173,7 @@ export default function Viewer({ list, start, favs, onFav, onClose }: Props) {
               if (el && el.complete && el.naturalWidth) el.classList.add('ld');
             }}
             onLoad={(e) => e.currentTarget.classList.add('ld')}
+            onError={fresh.onImgError}
           />
         </figure>
       </div>
