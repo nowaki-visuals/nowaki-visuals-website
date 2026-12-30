@@ -1,6 +1,7 @@
 // DRAFT: wording to be approved by Seigo before this merges.
 // Written for the site as it will be once the client gallery and bookings launch.
 // LAST_UPDATED (2026-12-30) is a placeholder: change it to the launch date.
+// Cookies paragraph checked against the site's real behaviour on 2026-12-31 (headless browser, all public pages).
 import { pageMeta, SITE } from '@/lib/site';
 import './page.css';
 
@@ -93,9 +94,10 @@ export default function Privacy() {
 
           <h2 className="h3">Cookies</h2>
           <p>
-            The public pages of this site set no cookies and use no analytics or advertising trackers. The client
-            gallery uses essential sign-in cookies only (from Clerk). Cal.com and Stripe set their own essential and
-            security cookies on their pages.
+            This site uses no analytics or advertising trackers. It uses only essential cookies: Clerk, our sign-in
+            provider, sets sign-in and security cookies on every page (so the menu knows whether you’re signed in to
+            your gallery), and Cal.com sets a security cookie when its booking calendar loads. Stripe sets its own
+            essential and security cookies on its payment pages.
           </p>
 
           <h2 className="h3">Your rights</h2>
