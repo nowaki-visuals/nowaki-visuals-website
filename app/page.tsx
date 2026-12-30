@@ -2,6 +2,7 @@ import Link from 'next/link';
 import Cta from '@/components/Cta';
 import Packages from '@/components/Packages';
 import Slider from '@/components/Slider';
+import { HERO_PHOTOS, PREVIEW } from '@/lib/preview-photos';
 import { pageMeta } from '@/lib/site';
 import Testimonials from './Testimonials';
 import './page.css';
@@ -13,9 +14,9 @@ export const metadata = pageMeta(
 );
 
 const LATEST = [
-  { title: 'DES CRUISE', meta: 'Event · Private album', label: 'des cruise' },
-  { title: 'Seigo’s Friend’s Wedding', meta: 'Wedding · Private album', label: 'wedding' },
-  { title: 'EDGE VOLLEYBALL First Tournament', meta: 'Sport · Private album', label: 'volleyball' },
+  { title: 'DES CRUISE', meta: 'Event · Private album', label: 'des cruise', photo: PREVIEW.cruise },
+  { title: 'Seigo’s Friend’s Wedding', meta: 'Wedding · Private album', label: 'wedding', photo: PREVIEW.wedding },
+  { title: 'EDGE VOLLEYBALL First Tournament', meta: 'Sport · Private album', label: 'volleyball', photo: PREVIEW.volleyball },
 ];
 
 export default function Home() {
@@ -27,8 +28,12 @@ export default function Home() {
           <div className="hero-grid" aria-hidden="true">
             {[0, 1, 2, 3, 4].map((c) => (
               <div className="hero-col" key={c}>
-                <div className={`ph${c % 2 ? ' mid' : ''}`}></div>
-                <div className={`ph${c % 2 ? '' : ' mid'}`}></div>
+                <div className={`ph${c % 2 ? ' mid' : ''}`}>
+                  <img src={HERO_PHOTOS[c * 2].src} alt="" decoding="async" />
+                </div>
+                <div className={`ph${c % 2 ? '' : ' mid'}`}>
+                  <img src={HERO_PHOTOS[c * 2 + 1].src} alt="" decoding="async" />
+                </div>
               </div>
             ))}
           </div>
@@ -71,7 +76,9 @@ export default function Home() {
                 </a>
               </div>
               <div className="rv d1">
-                <div className="ph about-img" data-label="studio / team portrait"></div>
+                <div className="ph about-img" data-label="studio / team portrait">
+                  <img src={PREVIEW.studio.src} alt={PREVIEW.studio.alt} loading="lazy" decoding="async" />
+                </div>
                 <div className="about-stats" style={{ marginTop: 60 }}>
                   <div>
                     <b>15</b>preview photos · next business day
@@ -170,7 +177,9 @@ export default function Home() {
 
         {/* FEATURED ALBUM */}
         <section className="feature" data-screen-label="Featured Album">
-          <div className="ph" data-label="featured album cover — full bleed"></div>
+          <div className="ph" data-label="featured album cover — full bleed">
+            <img src={PREVIEW.featured.src} alt={PREVIEW.featured.alt} loading="lazy" decoding="async" />
+          </div>
           <div className="feature-title rv">
             <span>Featured album</span>
             <h3>Seigo’s Friend’s Wedding</h3>
@@ -206,7 +215,9 @@ export default function Home() {
               </h2>
               <p className="lede">Let’s see what our clients have to say about us.</p>
             </div>
-            <div className="ph testi-img rv d1" data-label="client photo"></div>
+            <div className="ph testi-img rv d1" data-label="client photo">
+              <img src={PREVIEW.client.src} alt={PREVIEW.client.alt} loading="lazy" decoding="async" />
+            </div>
             <div className="testi">
               <Testimonials />
             </div>
@@ -234,7 +245,9 @@ export default function Home() {
                   </span>
                 </div>
                 <div className="zoom">
-                  <div className="ph" data-label={w.label}></div>
+                  <div className="ph" data-label={w.label}>
+                    <img src={w.photo.src} alt={w.photo.alt} loading="lazy" decoding="async" />
+                  </div>
                 </div>
               </Link>
             ))}

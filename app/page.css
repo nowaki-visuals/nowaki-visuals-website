@@ -53,6 +53,8 @@
     /* featured album */
     .feature{position:relative;height:900px;max-height:90vh;min-height:560px}
     .feature .ph{position:absolute;inset:0}
+    /* light wash behind the title so it reads over a photo */
+    .feature .ph[data-label]:has(> img)::after{display:block;content:"";inset:0;background:linear-gradient(180deg,rgba(247,247,245,.9) 0%,rgba(247,247,245,.6) 32%,rgba(247,247,245,0) 58%)}
     .feature-bar{position:absolute;left:0;right:0;bottom:80px;width:var(--wrap);margin-inline:auto;display:flex;justify-content:space-between;align-items:end;gap:24px;flex-wrap:wrap}
     .feature-title{position:absolute;left:0;right:0;top:120px;width:var(--wrap);margin-inline:auto}
     .feature-title span{font-size:14px;font-weight:600;color:rgba(0,0,0,.55);letter-spacing:.08em;text-transform:uppercase}
