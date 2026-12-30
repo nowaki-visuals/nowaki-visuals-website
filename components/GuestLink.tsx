@@ -1,10 +1,10 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { GuestPermission } from '@/lib/gallery/policy';
 import './guest-link.css';
 
-type Link = { enabled: boolean; permission: GuestPermission; sets: string[]; issuedAt: string };
+type Link = { enabled: boolean; permission: GuestPermission; sets: string[]; version: number; token: string | null; issuedAt: string };
 
 const OPTIONS: { value: GuestPermission; label: string; hint: string }[] = [
   { value: 'view', label: 'View only', hint: 'Guests can look, not download.' },
@@ -14,64 +14,39 @@ const OPTIONS: { value: GuestPermission; label: string; hint: string }[] = [
 
 const fmtLong = (iso: string) => new Date(iso + 'T00:00:00Z').toLocaleDateString('en-AU', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
 
-/**
- * The guest link is only shown when it is made (only a hash is stored on the server), so this
- * browser remembers it to show it again. Another device, or after a reset, gets a fresh one with "Reset link".
- */
-const memoryKey = (albumId: string) => `nowaki_guest_${albumId}`;
-function remembered(albumId: string, issuedAt: string): string | null {
-  try {
-    const m = JSON.parse(localStorage.getItem(memoryKey(albumId)) || 'null') as { token?: string; issuedAt?: string } | null;
-    if (m?.token && m.issuedAt === issuedAt) return m.token;
-    if (m) localStorage.removeItem(memoryKey(albumId));
-  } catch {}
-  return null;
-}
-function remember(albumId: string, token: string, issuedAt: string) {
-  try {
-    localStorage.setItem(memoryKey(albumId), JSON.stringify({ token, issuedAt }));
-  } catch {}
-}
-
 /** Guest link settings for an album: on/off, what guests can do, which sets, reset. Used by the client (gallery page) and admins. */
 export default function GuestLink({
   slug,
-  albumId,
   sets,
   downloadsUntil,
   downloadsEnded,
 }: {
   slug: string;
-  albumId: string;
   sets: string[];
   downloadsUntil: string;
   downloadsEnded: boolean;
 }) {
   const api = `/api/gallery/${encodeURIComponent(slug)}/guest-link`;
   const [link, setLink] = useState<Link | null | undefined>(undefined); // undefined = loading
-  const [token, setToken] = useState<string | null>(null);
+  const [ready, setReady] = useState(true);
+  const [origin, setOrigin] = useState('');
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
   const [note, setNote] = useState('');
   const [confirmReset, setConfirmReset] = useState(false);
   const [copied, setCopied] = useState(false);
 
-  const got = useCallback(
-    (d: { link: Link | null; token?: string }) => {
-      setLink(d.link);
-      if (d.link && d.token) {
-        remember(albumId, d.token, d.link.issuedAt);
-        setToken(d.token);
-      } else if (d.link) setToken(remembered(albumId, d.link.issuedAt));
-    },
-    [albumId],
-  );
-
   useEffect(() => {
+    setOrigin(window.location.origin);
     fetch(api, { cache: 'no-store' })
-      .then(async (r) => (r.ok ? got(await r.json()) : setErr('Couldn’t load the guest link.')))
+      .then(async (r) => {
+        if (!r.ok) return setErr('Couldn’t load the guest link.');
+        const d = (await r.json()) as { link: Link | null; ready: boolean };
+        setLink(d.link);
+        setReady(d.ready);
+      })
       .catch(() => setErr('Couldn’t load the guest link.'));
-  }, [api, got]);
+  }, [api]);
 
   useEffect(() => {
     if (!note) return;
@@ -86,7 +61,7 @@ export default function GuestLink({
       const r = await fetch(path, { method, headers: { 'Content-Type': 'application/json' }, body: body === undefined ? undefined : JSON.stringify(body) });
       const out = await r.json().catch(() => ({}));
       if (!r.ok) throw new Error(out.error || `Couldn’t save (${r.status}).`);
-      got(out);
+      setLink(out.link);
       setNote(done);
     } catch (e) {
       setErr((e as Error).message);
@@ -96,7 +71,7 @@ export default function GuestLink({
   };
   const change = (c: Partial<Link>, done?: string) => send(api, 'PATCH', c, done);
 
-  const url = token ? `${window.location.origin}/gallery/${slug}?g=${token}` : '';
+  const url = link?.token && origin ? `${origin}/gallery/${slug}?g=${link.token}` : '';
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(url);
@@ -107,7 +82,7 @@ export default function GuestLink({
     }
   };
 
-  const on = !!link?.enabled;
+  const on = ready && !!link?.enabled; // without the secret no link works, so show it as off
   const allSets = !link || link.sets.length === 0;
   const toggleSet = (s: string) => {
     if (!link) return;
@@ -130,7 +105,7 @@ export default function GuestLink({
           className={`gk-switch${on ? ' on' : ''}`}
           role="switch"
           aria-checked={on}
-          disabled={busy || link === undefined}
+          disabled={busy || link === undefined || !ready}
           onClick={() => change({ enabled: !on }, on ? 'Guest link turned off' : 'Guest link turned on')}
         >
           <span className="gk-knob"></span>
@@ -138,21 +113,20 @@ export default function GuestLink({
         </button>
       </div>
 
-      {on && link && (
+      {!ready && <p className="gk-hint gk-off">Guest links aren’t set up yet. Ask nowaki visuals to switch them on.</p>}
+
+      {on && link && ready && (
         <div className="gk-body">
           <div className="gk-row">
             <span className="gk-label">Link</span>
-            {token ? (
-              <div className="gk-link">
-                <input className="input" readOnly value={url} onFocus={(e) => e.currentTarget.select()} aria-label="Guest link" />
-                <button type="button" className="btn light sm" onClick={copy}>
-                  <i className={`bx ${copied ? 'bx-check' : 'bx-copy'}`}></i>
-                  {copied ? 'Copied' : 'Copy'}
-                </button>
-              </div>
-            ) : (
-              <p className="gk-hint">For safety the link is only shown on the device where it was made. Reset it to get a new link to copy here.</p>
-            )}
+            <div className="gk-link">
+              <input className="input" readOnly value={url} onFocus={(e) => e.currentTarget.select()} aria-label="Guest link" />
+              <button type="button" className="btn light sm" onClick={copy} disabled={!url}>
+                <i className={`bx ${copied ? 'bx-check' : 'bx-copy'}`}></i>
+                {copied ? 'Copied' : 'Copy link'}
+              </button>
+            </div>
+            <p className="gk-hint">Anyone with this link can open the gallery. Reset it to stop the old one.</p>
           </div>
 
           <div className="gk-row">

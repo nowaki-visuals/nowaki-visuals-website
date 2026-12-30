@@ -433,7 +433,6 @@ export default function Uploader() {
         <GuestLink
           key={`gk-${album.slug}-${album.downloadsUntil}`}
           slug={album.slug}
-          albumId={album.id}
           sets={album.sets}
           downloadsUntil={album.downloadsUntil}
           downloadsEnded={!downloadsOpen(album.downloadsUntil)}

@@ -96,6 +96,7 @@ It also makes a ~20 px blurred preview, which is shown while the photo loads. Th
 | `S3_ENDPOINT` | e.g. `https://s3.ap-southeast-2.wasabisys.com` |
 | `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` | A Wasabi access key limited to that bucket |
 | `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`, `CLERK_SECRET_KEY` | Clerk keys. Locally, `npx clerk@latest env pull` writes them. |
+| `GUEST_LINK_SECRET` | A long random string (e.g. `openssl rand -base64 48`) that guest links are made from. Seigo adds it in Vercel; changing it changes every guest link. Without it, guest links are off in production (development uses a fixed dev-only value). |
 | `STORAGE_DRIVER` | Optional. `local` stores in `.data/storage/` (development only). Default: Wasabi if `S3_BUCKET` is set. |
 
 **Wasabi bucket CORS.** The browser uploads directly to the bucket, so the bucket must allow it. In the Wasabi console, open the bucket → Settings → CORS and set:
@@ -148,7 +149,7 @@ STORAGE_DRIVER=local npx next dev -H localhost   # use localhost, not 127.0.0.1,
 - **Sets guests see:** all (default) or chosen sets.
 - **Reset link:** makes a new link; the old one stops working at once.
 
-Guests open `/gallery/<slug>?g=<token>` without signing in. They see no favourites and no client controls, only the photos of their sets, and download links are signed only for the sizes their link allows. Guest downloads also end with the album's download window. The token is 192 random bits; only its SHA-256 hash is stored (`GuestLink` table, one per album), so the link is shown only when it is made. The browser that made it remembers it so it can be copied again there; on another device, *Reset link* gives a new one. API: `GET/PATCH /api/gallery/<slug>/guest-link`, `POST …/guest-link/reset` (album clients and admins only).
+Guests open `/gallery/<slug>?g=<token>` without signing in. They see no favourites and no client controls, only the photos of their sets, and download links are signed only for the sizes their link allows. Guest downloads also end with the album's download window. The token isn't stored: it is worked out from the album and a version number (`GuestLink.version`) with `GUEST_LINK_SECRET` (HMAC-SHA256, 192 bits), so the settings always show the current link with *Copy link*, on any device. *Reset link* adds 1 to the version, which changes the link and stops the old one. API: `GET/PATCH /api/gallery/<slug>/guest-link`, `POST …/guest-link/reset` (album clients and admins only).
 
 **Download window.** Each album has a "downloads until" date (`Album.downloadsUntil`), set to the day it was created + 90 days (package terms). Seigo can extend or shorten it on the admin album page (`/admin/upload?album=<slug>` → *Downloads until*). Dates are Melbourne dates: downloads stay open until the end of that day. After it, the gallery can still be viewed, but the page offers no downloads ("Downloads ended on … Contact nowaki visuals to extend."), no download links are signed, and `/api/gallery/<slug>/downloads` answers 403. Admins can always download. A link signed just before the end keeps working for up to 2 hours (signed links can't be recalled). The rules live in `lib/gallery/policy.ts`.
 

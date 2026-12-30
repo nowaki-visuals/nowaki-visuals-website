@@ -9,6 +9,7 @@ import { skipWithoutDb, useTestDatabase } from './helpers/db.ts';
 
 const dir = await mkdtemp(path.join(os.tmpdir(), 'nowaki-gallery-'));
 process.env.DATA_DIR = dir; // local photo storage
+process.env.GUEST_LINK_SECRET ||= 'test-only-guest-link-secret';
 const disconnect = await useTestDatabase();
 
 const { slugify, keys, newId } = await import('../lib/gallery/types.ts');
@@ -231,53 +232,48 @@ test('download window migration: existing albums get created + 90 days', { skip:
   assert.equal((await repo.getAlbumBySlug('old-album'))?.downloadsUntil, '2026-04-11');
 });
 
-test('guest link tokens: 192 random bits, URL-safe; only well-formed tokens are looked up', async () => {
-  const { newGuestToken, isGuestToken, hashGuestToken } = await import('../lib/gallery/guest.ts');
-  const a = newGuestToken();
-  const b = newGuestToken();
-  assert.match(a, /^[A-Za-z0-9_-]{32}$/);
-  assert.equal(Buffer.from(a, 'base64url').length * 8, 192);
-  assert.notEqual(a, b);
-  assert.ok(isGuestToken(a));
-  for (const bad of ['', 'short', a + 'x', a.slice(0, 31) + '!', null, 42]) assert.equal(isGuestToken(bad), false, String(bad));
-  assert.match(hashGuestToken(a), /^[0-9a-f]{64}$/);
-});
-
-test('guest link: off by default, one per album, hash only, settings, reset kills the old link', { skip: skipWithoutDb }, async () => {
+test('guest link: off by default, one per album, token derived not stored, off/on keeps it, reset kills the old link', { skip: skipWithoutDb }, async () => {
   const { db } = await import('../lib/db.ts');
-  const { hashGuestToken } = await import('../lib/gallery/guest.ts');
+  const { guestToken } = await import('../lib/gallery/guest.ts');
   const a = await repo.createAlbum({ title: 'Guests', date: '2026-12-09', category: 'Wedding', sets: ['Ceremony', 'Portraits', 'Reception'] });
   const other = await repo.createAlbum({ title: 'Guests other', date: '2026-12-09', category: 'Wedding', sets: [] });
   assert.equal(await repo.getGuestLink(a.id), null, 'no guest link until the client turns it on');
 
   const first = await repo.saveGuestLink(a.id, { enabled: true });
-  assert.ok(first.token, 'token returned once, when the link is made');
-  assert.deepEqual({ ...first.link, issuedAt: '' }, { enabled: true, permission: 'view', sets: [], issuedAt: '' }, 'defaults: view only, all sets');
+  const { token, issuedAt, ...rest } = first;
+  assert.deepEqual(rest, { enabled: true, permission: 'view', sets: [], version: 1 }, 'defaults: version 1, view only, all sets');
+  assert.equal(token, guestToken(a.id, 1));
+  assert.ok(issuedAt);
   const row = await db().guestLink.findUnique({ where: { albumId: a.id } });
-  assert.equal(row?.tokenHash, hashGuestToken(first.token!), 'only the hash is stored');
-  assert.ok(!JSON.stringify(row).includes(first.token!), 'the token itself is not stored');
+  assert.ok(!JSON.stringify(row).includes(token!), 'the token itself is not stored');
+  assert.equal((await repo.getGuestLink(a.id))?.token, token, 'the same link can be shown again any time');
 
-  assert.ok(await repo.findGuestLink(a.id, first.token), 'link works');
-  assert.equal(await repo.findGuestLink(other.id, first.token), null, 'only for its own album');
+  assert.ok(await repo.findGuestLink(a.id, token), 'link works');
+  assert.equal(await repo.findGuestLink(other.id, token), null, 'only for its own album');
   assert.equal(await repo.findGuestLink(a.id, 'x'.repeat(32)), null, 'wrong token');
+  assert.equal(await repo.findGuestLink(a.id, guestToken(other.id, 1)), null, 'another album’s token');
 
   const changed = await repo.saveGuestLink(a.id, { permission: 'web', sets: ['Reception', 'Nope', 'Ceremony'] });
-  assert.equal(changed.token, undefined, 'changing settings keeps the same link');
-  assert.equal(changed.link.permission, 'web');
-  assert.deepEqual(changed.link.sets, ['Ceremony', 'Reception'], 'unknown sets dropped, album order');
-  assert.equal((await db().guestLink.count({ where: { albumId: a.id } })), 1, 'one link per album');
+  assert.equal(changed.token, token, 'changing settings keeps the same link');
+  assert.equal(changed.permission, 'web');
+  assert.deepEqual(changed.sets, ['Ceremony', 'Reception'], 'unknown sets dropped, album order');
+  assert.equal(await db().guestLink.count({ where: { albumId: a.id } }), 1, 'one link per album');
 
   await repo.saveGuestLink(a.id, { enabled: false });
-  assert.equal(await repo.findGuestLink(a.id, first.token), null, 'switched off: link stops working');
+  assert.equal(await repo.findGuestLink(a.id, token), null, 'switched off: link stops working');
+  assert.equal((await repo.getGuestLink(a.id))?.token, token, 'switched off: still the same link');
   await repo.saveGuestLink(a.id, { enabled: true });
-  assert.ok(await repo.findGuestLink(a.id, first.token), 'switched back on: same link works again');
+  assert.ok(await repo.findGuestLink(a.id, token), 'switched back on: same link works again');
 
   const reset = await repo.resetGuestLink(a.id);
-  assert.notEqual(reset.token, first.token);
-  assert.equal(await repo.findGuestLink(a.id, first.token), null, 'old link stops working after reset');
+  assert.equal(reset.version, 2);
+  assert.notEqual(reset.token, token, 'reset changes the token');
+  assert.equal(await repo.findGuestLink(a.id, token), null, 'old link stops working after reset');
   const now = await repo.findGuestLink(a.id, reset.token);
   assert.equal(now?.permission, 'web', 'reset keeps the settings');
-  assert.notEqual(now?.issuedAt, first.link.issuedAt);
+  assert.notEqual(now?.issuedAt, first.issuedAt);
+  await repo.saveGuestLink(a.id, { enabled: false });
+  assert.equal((await repo.resetGuestLink(a.id)).enabled, true, 'reset turns the link on');
 });
 
 test('guest view: only allowed sets are signed; sizes follow the permission and the window', { skip: skipWithoutDb }, async () => {

@@ -94,9 +94,10 @@ enum GuestPermission {
 model GuestLink {
   albumId       String          @id
   album         Album           @relation(fields: [albumId], references: [id], onDelete: Cascade)
-  /// SHA-256 (hex) of the link's random token. The token itself is never stored.
-  tokenHash     String          @unique
-  /// When the current token was made. "Reset link" makes a new token, so the old link stops working.
+  /// The link's token is derived from this (HMAC with GUEST_LINK_SECRET, lib/gallery/guest.ts), never stored.
+  /// "Reset link" adds 1, so the old link stops working.
+  version       Int             @default(1)
+  /// When the current link version was made
   tokenIssuedAt DateTime        @default(now())
   /// Off = the link doesn't work (its settings are kept; turning it back on revives the same link)
   enabled       Boolean         @default(true)

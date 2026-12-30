@@ -247,7 +247,7 @@ export default function Gallery({ view, favourites, guestToken }: { view: Galler
 
       {!guest && sharing && (
         <div className="wrap gl-share" id="guest-link">
-          <GuestLink slug={view.slug} albumId={view.id} sets={view.sets} downloadsUntil={view.downloadsUntil} downloadsEnded={view.downloadsEnded} />
+          <GuestLink slug={view.slug} sets={view.sets} downloadsUntil={view.downloadsUntil} downloadsEnded={view.downloadsEnded} />
         </div>
       )}
 
